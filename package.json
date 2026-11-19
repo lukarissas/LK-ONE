@@ -1,0 +1,14 @@
+{
+  "name": "lukaris",
+  "version": "1.14.0",
+  "private": true,
+  "description": "LK ONE: plataforma de gestión multisectorial con LK POS (beta de transición SaaS).",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check catalog.js && node --check core.js && node --check pos-core.js && node --check automation-core.js && node --check app.js && node --check pos-ui.js && node --check server.js",
+    "test": "npm run check && node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
