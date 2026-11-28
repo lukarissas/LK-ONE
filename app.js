@@ -39,16 +39,39 @@ function showLogin() {
   $('#lbody [name=email]')?.focus();
 }
 const hideLogin = () => { $('#login').hidden = true; $('#lbody').innerHTML = ''; };
+function identifyPostHogUser(user) {
+  if (!user || !window.posthog?.identify) return;
+  const properties = { name: [user.name, user.lastName].filter(Boolean).join(' '), role: user.role };
+  if (user.email) properties.email = user.email;
+  window.posthog.identify(`lkone-user:${user.id}`, properties);
+}
+function identifyCurrentPostHogUser() {
+  if (!authOn()) return;
+  const user = currentUser();
+  if (user) identifyPostHogUser(db.users.find(x => x.id === user.id));
+}
+function resetPostHogUser() { window.posthog?.reset?.(); }
+const pendingPostHogCaptures = [];
+function capturePostHog(event, properties) {
+  if (window.posthog?.capture) window.posthog.capture(event, properties);
+  else if (window.__POSTHOG_CONFIG__?.apiKey && window.__POSTHOG_CONFIG__?.host) pendingPostHogCaptures.push([event, properties]);
+}
+function postHogLoaded() {
+  identifyCurrentPostHogUser();
+  for (const [event, properties] of pendingPostHogCaptures.splice(0)) window.posthog.capture(event, properties);
+}
 function doLogin(form, raw) {
   const now = Date.now(); if (now < lockUntil) return toast(`Demasiados intentos. Espera ${Math.ceil((lockUntil - now) / 1000)} s.`, 'err');
   const mode = form.dataset.mode || 'staff';
   const u = mode === 'admin' ? db.users.find(x => x.active !== false && x.role === 'admin' && (x.email || '').toLowerCase() === String(raw.email || '').trim().toLowerCase() && x.passwordHash && Cat.hashPin(String(raw.password || ''), x.passwordSalt) === x.passwordHash) : db.users.find(x => x.id === +raw.userId && x.active !== false && x.role !== 'admin' && x.pinHash && Cat.hashPin(String(raw.pin || ''), x.salt) === x.pinHash);
   if (!u) { loginFails++; if (loginFails >= 5) { lockUntil = now + 30000; loginFails = 0; } return showErrors(form, mode === 'admin' ? { password: 'Correo o contraseña incorrectos.' } : { pin: 'PIN incorrecto.' }); }
   loginFails = 0; try { sessionStorage.setItem(SESSION_KEY, String(u.id)); } catch (e) {}
+  identifyPostHogUser(u);
+  capturePostHog('user_logged_in', { login_method: mode, user_role: u.role });
   hideLogin(); resetPos(); page = firstPage(); render(); toast('Bienvenido, ' + u.name + '.');
 }
 const resetPos = () => { try { PosUI.S.orderId = null; PosUI.S.tab = ''; PosUI.S.cat = 0; } catch (e) {} };
-function logout() { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} closeModal(); resetPos(); render(); }
+function logout() { resetPostHogUser(); try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} closeModal(); resetPos(); render(); }
 const FORM_PERM = { client: 'edit.records', service: 'edit.records', appointment: 'edit.records', quote: 'edit.records', sale: 'edit.records', order: 'edit.records', receivable: 'edit.records', reschedule: 'edit.records', product: 'inventory.edit', movement: 'inventory.edit', unit: 'settings.profile', user: 'users.manage', profile: 'settings.profile' };
 const ACTION_PERM = { delete: 'delete.records', 'void-sale': 'finance.edit', 'convert-quote': 'edit.records', 'appt-status': 'edit.records', 'export-backup': 'backup', 'load-showcase': 'backup', 'reset-data': 'backup', 'toggle-automation': 'settings.profile', 'auth-enable': 'users.manage', 'auth-disable': 'users.manage', 'apply-recommended': 'settings.profile', 'wa-plan': 'edit.records', 'wa-release': 'edit.records', 'wa-manual': 'edit.records', 'reschedule': 'edit.records', 'staff-schedule': 'users.manage', 'staff-vacation': 'users.manage', 'business-closure': 'users.manage', 'remove-timeoff': 'users.manage' };
 const deny = perm => toast('No tienes permiso para esta acción' + (Cat.PERM_LABELS[perm] ? ' (' + Cat.PERM_LABELS[perm] + ')' : '') + '.', 'err');
@@ -458,7 +481,7 @@ async function handleForm(form) {
     const t = form.dataset.id ? +form.dataset.id : null, w = raw.workerId === undefined ? undefined : raw.workerId === 'auto' ? 'auto' : raw.workerId ? +raw.workerId : null, a = byId('appointments', t);
     let wid = w; if (w === 'auto' && a) { wid = LKAuto.pickWorker(db, { date: raw.date, time: raw.time, serviceId: a.serviceId }, a.id); if (!wid) return showErrors(form, { workerId: 'No hay profesionales libres en ese horario.' }); }
     if (wid && !C.workerAvailability(db, wid, raw.date, raw.time, +(byId('services', a.serviceId)?.duration || 30)).ok) return showErrors(form, { workerId: C.workerAvailability(db, wid, raw.date, raw.time, +(byId('services', a.serviceId)?.duration || 30)).reason });
-    const r = C.rescheduleAppointment(db, t, { date: raw.date, time: raw.time, workerId: wid }); if (!r.ok) return showErrors(form, { time: r.error }); save(); closeModal(); render(); apptDetail(t); return toast('Cita reprogramada.');
+    const r = C.rescheduleAppointment(db, t, { date: raw.date, time: raw.time, workerId: wid }); if (!r.ok) return showErrors(form, { time: r.error }); save(); capturePostHog('appointment_rescheduled', { worker_assigned: Boolean(wid) }); closeModal(); render(); apptDetail(t); return toast('Cita reprogramada.');
   }
   const files = [...(form.querySelector('input[type=file]')?.files || [])];
   const r = C.validate(type, raw, db, { editId }), errs = { ...r.errors }, fe = files.map(C.validateFile).filter(Boolean);
@@ -484,6 +507,7 @@ async function handleForm(form) {
     team.forEach(u => db.pos.notifications.push({ id: C.nextId(db), orderId: res.id, createdAt: new Date().toISOString(), text: `Encargo ${op?.vehicle || ''}: estado actualizado a ${op?.status}. ${op?.detail || ''}`, read: false, recipientUserId: u.id, targetName: [u.name,u.lastName].filter(Boolean).join(' '), kind: 'operaciones' }));
   }
   save();
+  capturePostHog('record_saved', { record_type: type, operation: editId ? 'updated' : 'created' });
   let msg = 'Guardado.';
   if (files.length && OWNER[type]) {
     const a = await attachFiles(type, editId || res.id, files);
@@ -576,15 +600,16 @@ const ACTIONS = {
     const r = C.remove(db, type, id);
     if (!r.ok) { toast(r.error, 'err'); if (back) reopen(back); return; }
     save(); for (const f of r.removedFiles) await Store.delBlob(f);
+    capturePostHog('record_deleted', { record_type: type });
     closeModal(); render(); toast('Eliminado.');
   },
   'appt-detail': d => apptDetail(+d.id),
   'client-detail': d => clientDetail(+d.id),
   'whatsapp-client': d => { const c = byId('clients',+d.id); if (!c || !c.phone) return toast('Este cliente no tiene teléfono registrado.','err'); let phone = c.phone.replace(/\D/g,''); if (String(db.profile.country || '').toLowerCase().includes('colombia') && phone.length === 10) phone = '57' + phone; const msg = encodeURIComponent(`Hola ${c.name}, te contactamos de parte de ${db.profile.name}. ¿En qué podemos ayudarte?`); window.open(`https://wa.me/${phone}?text=${msg}`,'_blank','noopener'); },
-  'appt-status': d => { const a = byId('appointments', +d.id); if (!a || !C.APPT_STATUS.includes(d.status)) return; a.status = d.status; save(); render(); apptDetail(a.id); toast('Estado actualizado.'); },
-  'convert-quote': async d => { if (!await confirmBox({ title: 'Crear venta', message: '¿Convertir esta cotización en una venta?', label: 'Crear venta' })) return; const r = C.convertQuote(db, +d.id); if (!r.ok) return toast(r.error, 'err'); save(); go('commercial'); toast('Venta creada.'); },
+  'appt-status': d => { const a = byId('appointments', +d.id); if (!a || !C.APPT_STATUS.includes(d.status)) return; a.status = d.status; save(); capturePostHog('appointment_status_updated', { appointment_status: d.status }); render(); apptDetail(a.id); toast('Estado actualizado.'); },
+  'convert-quote': async d => { if (!await confirmBox({ title: 'Crear venta', message: '¿Convertir esta cotización en una venta?', label: 'Crear venta' })) return; const r = C.convertQuote(db, +d.id); if (!r.ok) return toast(r.error, 'err'); save(); capturePostHog('quote_converted'); go('commercial'); toast('Venta creada.'); },
   'pay-sale': d => openForm('receivable', { saleId: +d.id }),
-  'void-sale': async d => { if (!await confirmBox({ title: 'Anular venta', message: '¿Anular esta venta? Se devolverá el producto al inventario.', label: 'Anular', danger: true })) return; const r = C.voidSale(db, +d.id); if (!r.ok) return toast(r.error, 'err'); save(); render(); toast('Venta anulada.'); },
+  'void-sale': async d => { if (!await confirmBox({ title: 'Anular venta', message: '¿Anular esta venta? Se devolverá el producto al inventario.', label: 'Anular', danger: true })) return; const r = C.voidSale(db, +d.id); if (!r.ok) return toast(r.error, 'err'); save(); capturePostHog('sale_voided'); render(); toast('Venta anulada.'); },
   'file-open': d => openFile(+d.id, false),
   'file-download': d => openFile(+d.id, true),
   'file-delete': async d => {
@@ -605,7 +630,7 @@ const ACTIONS = {
     if (!await confirmBox({ title: 'Activar inicio de sesión', message: 'Administradores ingresarán con correo y contraseña; empleados con PIN personal. Cada rol verá las funciones autorizadas. Es protección local, no autenticación de servidor.', label: 'Activar' })) return;
     db.auth.enabled = true; try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} save(); render(); toast('Inicio de sesión activado.');
   },
-  'auth-disable': async () => { if (!await confirmBox({ title: 'Desactivar inicio de sesión', message: 'Cualquier persona con acceso al equipo podrá usar la aplicación con todos los permisos.', label: 'Desactivar', danger: true })) return; db.auth.enabled = false; save(); render(); toast('Inicio de sesión desactivado.'); },
+  'auth-disable': async () => { if (!await confirmBox({ title: 'Desactivar inicio de sesión', message: 'Cualquier persona con acceso al equipo podrá usar la aplicación con todos los permisos.', label: 'Desactivar', danger: true })) return; resetPostHogUser(); db.auth.enabled = false; save(); render(); toast('Inicio de sesión desactivado.'); },
   'apply-recommended': async () => { if (!await confirmBox({ title: 'Módulos recomendados', message: 'Se activarán los módulos recomendados para la actividad seleccionada. No se borra ningún dato; los módulos ocultos conservan su información.', label: 'Aplicar' })) return; db.profile.modulesSet = false; db.profile.modules = []; save(); render(); toast('Módulos recomendados aplicados.'); },
   'logo-remove': () => { db.profile.logo = ''; save(); render(); toast('Logotipo eliminado.'); },
   'wa-plan': () => { const made = LKAuto.planReminders(db); save(); render(); toast(made.length ? `${made.length} mensaje(s) quedaron en la cola «Pendiente de envío».` : 'No hay recordatorios nuevos por planificar.'); },
@@ -651,6 +676,7 @@ async function exportBackup() {
   for (const a of db.attachments) { try { files[a.id] = await blobToB64(await Store.getBlob(a.id)); n++; } catch (e) { missing++; } }
   db.meta.lastBackup = new Date().toISOString(); save();
   saveBlobAs('lkone-respaldo-' + today() + '.json', new Blob([JSON.stringify({ app: 'LK ONE', schemaVersion: C.SCHEMA_VERSION, appVersion: C.APP_VERSION, exportedAt: new Date().toISOString(), data: db, files }, null, 2)], { type: 'application/json' }));
+  capturePostHog('backup_exported', { attachment_count: n, missing_attachment_count: missing });
   if (page === 'settings') render(); toast(`Respaldo exportado con ${n} archivo${n === 1 ? '' : 's'}.` + (missing ? ` ${missing} adjunto(s) no se pudieron leer.` : ''), missing ? 'err' : '');
 }
 async function importBackup(input) {
@@ -664,7 +690,7 @@ async function importBackup(input) {
     next.attachments = next.attachments.filter(a => { if (files[a.id]) return true; lost++; return false; });
     for (const a of next.attachments) { await Store.putBlob(a.id, new File([b64ToBlob(files[a.id], a.mime)], a.name, { type: a.mime })); keep.add(a.id); }
     for (const a of db.attachments) if (!keep.has(a.id)) await Store.delBlob(a.id);
-    db = next; Store.force = true; save(); render(); toast('Respaldo restaurado.' + (lost ? ` ${lost} adjunto(s) no venían en el archivo.` : ''));
+    db = next; Store.force = true; save(); capturePostHog('backup_imported', { missing_attachment_count: lost }); render(); toast('Respaldo restaurado.' + (lost ? ` ${lost} adjunto(s) no venían en el archivo.` : ''));
   } catch (err) { toast('No se pudo importar el respaldo: ' + err.message, 'err'); } finally { input.value = ''; }
 }
 function uploadLogo(input) {
@@ -775,6 +801,7 @@ document.addEventListener('keydown', e => {
 });
 async function boot() {
   await Store.init();
+  identifyCurrentPostHogUser();
   $('#sidefoot').textContent = 'Versión ' + C.APP_VERSION + (Store.mode === 'server' ? ' · Servidor local' : ' · Modo local');
   page = pageVisible('home') || !authOn() ? 'home' : firstPage(); render();
   try { navigator.storage?.persist?.(); } catch (e) {}
@@ -782,4 +809,5 @@ async function boot() {
   window.addEventListener('online', () => Store.pending && Store.schedule(0));
   setInterval(() => { if (page === 'pos' && document.visibilityState === 'visible') Store.pull(); }, 6000);
 }
+window.addEventListener('posthog:loaded', postHogLoaded);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

@@ -6,13 +6,42 @@
    - Sirve index.html, app.js, core.js y styles.css
    Uso: node server.js   (PORT=3000, DATA_DIR=./data, HOST=127.0.0.1) */
 const http = require('http'), fs = require('fs'), path = require('path');
+const { PostHog } = require('posthog-node');
 const Core = require('./core.js');
 
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/core.js': 'core.js', '/catalog.js': 'catalog.js', '/pos-core.js': 'pos-core.js', '/pos-ui.js': 'pos-ui.js', '/automation-core.js': 'automation-core.js', '/styles.css': 'styles.css' };
+const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/core.js': 'core.js', '/catalog.js': 'catalog.js', '/pos-core.js': 'pos-core.js', '/pos-ui.js': 'pos-ui.js', '/automation-core.js': 'automation-core.js', '/posthog-init.js': 'posthog-init.js', '/styles.css': 'styles.css' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const INLINE_OK = /^(image\/(png|jpe?g|gif|webp)|application\/pdf|text\/plain)$/;
 const MAX_DB = 25 * 1024 * 1024;
-const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const POSTHOG_API_KEY = process.env.POSTHOG_API_KEY;
+const POSTHOG_HOST = process.env.POSTHOG_HOST;
+const posthogMissing = name => `${name} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${name} is configured`;
+if (process.env.NODE_ENV !== 'production') {
+  if (!POSTHOG_API_KEY) console.warn(posthogMissing('POSTHOG_API_KEY'));
+  if (!POSTHOG_HOST) console.warn(posthogMissing('POSTHOG_HOST'));
+}
+const posthog = POSTHOG_API_KEY && POSTHOG_HOST
+  ? new PostHog(POSTHOG_API_KEY, { host: POSTHOG_HOST, enableExceptionAutocapture: true })
+  : null;
+const posthogLogger = POSTHOG_API_KEY && POSTHOG_HOST
+  ? require('./posthog-logs.js').createPostHogLogger({ apiKey: POSTHOG_API_KEY, host: POSTHOG_HOST })
+  : null;
+const posthogHeader = value => typeof value === 'string' && value.length <= 1000 && !/[\x00-\x1f\x7f-\x9f]/.test(value) ? value.trim() : '';
+function posthogRequestContext(req) {
+  const distinctId = posthogHeader(req.headers['x-posthog-distinct-id']);
+  const sessionId = posthogHeader(req.headers['x-posthog-session-id']);
+  return { ...(distinctId ? { distinctId } : {}), ...(sessionId ? { sessionId } : {}) };
+}
+function posthogCsp() {
+  let posthogSource = '';
+  try {
+    const url = new URL(POSTHOG_HOST);
+    const domain = url.hostname.split('.').slice(-2).join('.');
+    posthogSource = ` ${url.origin} https://*.${domain}`;
+  } catch (e) {}
+  return `default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'${posthogSource}; connect-src 'self'${posthogSource}; worker-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
+}
+const CSP = posthogCsp();
 
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
@@ -67,6 +96,7 @@ function createServer({ dataDir = path.join(__dirname, 'data'), host = '127.0.0.
         dailyBackup();
         state = { rev: state.rev + 1, savedAt: new Date().toISOString(), data: body.data };
         atomicWrite(dbFile, JSON.stringify(state));
+        posthogLogger?.emit('database_snapshot_persisted', { database_revision: state.rev });
         return send(res, 200, { rev: state.rev, savedAt: state.savedAt });
       }
     }
@@ -79,6 +109,7 @@ function createServer({ dataDir = path.join(__dirname, 'data'), host = '127.0.0.
       const err = Core.validateFile({ name, size: buf.length }); if (err) throw new HttpError(400, err);
       const type = String(req.headers['content-type'] || 'application/octet-stream').split(';')[0].trim().toLowerCase();
       atomicWrite(path.join(uploads, id), buf); atomicWrite(path.join(uploads, id + '.meta.json'), JSON.stringify({ name, type, size: buf.length }));
+      posthogLogger?.emit('attachment_persisted', { attachment_size_bytes: buf.length, content_type: type });
       return send(res, 201, { id: +id, name, size: buf.length });
     }
     if (m) {
@@ -94,26 +125,41 @@ function createServer({ dataDir = path.join(__dirname, 'data'), host = '127.0.0.
     throw new HttpError(404, 'Ruta no encontrada.');
   }
 
-  const server = http.createServer(async (req, res) => {
-    try {
-      guard(req);
-      const url = new URL(req.url, 'http://x');
-      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-      const rel = STATIC[url.pathname];
-      if (!rel || (req.method !== 'GET' && req.method !== 'HEAD')) throw new HttpError(404, 'No encontrado.');
-      const body = fs.readFileSync(path.join(__dirname, rel));
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)], 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
-      res.end(req.method === 'HEAD' ? undefined : body);
-    } catch (e) {
-      if (res.headersSent) return res.destroy();
-      if (e instanceof HttpError) return send(res, e.status, { error: e.message });
-      console.error(e); send(res, 500, { error: 'Error interno del servidor.' });
-    }
+  const server = http.createServer((req, res) => {
+    const handleRequest = async () => {
+      try {
+        guard(req);
+        const url = new URL(req.url, 'http://x');
+        if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+        if (url.pathname === '/posthog-config.js' && req.method === 'GET') {
+          const config = { apiKey: POSTHOG_API_KEY, host: POSTHOG_HOST, development: process.env.NODE_ENV !== 'production' };
+          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff' });
+          return res.end(`window.__POSTHOG_CONFIG__ = ${JSON.stringify(config)};`);
+        }
+        const rel = STATIC[url.pathname];
+        if (!rel || (req.method !== 'GET' && req.method !== 'HEAD')) throw new HttpError(404, 'No encontrado.');
+        const body = fs.readFileSync(path.join(__dirname, rel));
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)], 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+        res.end(req.method === 'HEAD' ? undefined : body);
+      } catch (e) {
+        if (res.headersSent) return res.destroy();
+        if (e instanceof HttpError) return send(res, e.status, { error: e.message });
+        try { posthog?.captureException(e); } catch (posthogError) { console.error(posthogError); }
+        console.error(e); send(res, 500, { error: 'Error interno del servidor.' });
+      }
+    };
+    return posthog ? posthog.withContext(posthogRequestContext(req), handleRequest) : handleRequest();
   });
   return {
     server, dataDir,
-    listen: (port = 0) => new Promise(r => server.listen(port, host, () => r(server.address().port))),
-    close: () => new Promise(r => { server.close(() => r()); server.closeAllConnections?.(); })
+    listen: (port = 0) => new Promise(r => server.listen(port, host, () => {
+      posthogLogger?.emit('server_listening');
+      r(server.address().port);
+    })),
+    close: () => new Promise(r => { server.close(() => r()); server.closeAllConnections?.(); }).then(() => Promise.all([
+      posthog ? posthog.shutdown(3000).catch(() => {}) : undefined,
+      posthogLogger?.shutdown()
+    ]))
   };
 }
 
