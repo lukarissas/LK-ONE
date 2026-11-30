@@ -16,7 +16,9 @@ jobs:
       - name: Install
         run: npm install --ignore-scripts
       - name: Dependency security audit (report only during remediation)
-        run: npm audit --json > dependency-audit.json || true
+        run: |
+          npm audit --json > dependency-audit.json || true
+          node -e 'const a=require("./dependency-audit.json"); if(a.error||!a.vulnerabilities) throw Error("Audit unavailable"); for(const [name,v] of Object.entries(a.vulnerabilities)) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via}));'
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-audit
