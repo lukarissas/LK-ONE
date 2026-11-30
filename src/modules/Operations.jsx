@@ -44,6 +44,12 @@ const scopes = {
     ['cash_registers', 'id,name'],
     ['cash_sessions', 'id,register_id,closed_at,opening_amount,counted_amount,cash_registers(name),sale_payments(amount)'],
   ],
+  pos_orders: [
+    ['pos_tables', 'id,name'],
+    ['pos_orders', 'id,status,channel,table_id,pos_tables(name),pos_lines(units,price,product_id,products(name))'],
+    ['products', 'id,name,price'],
+    ['cash_sessions', 'id,closed_at,cash_registers(name)'],
+  ],
   quotes: [
     ['quotes', 'id,description,total,valid_until,sale_id,customers(name)'],
     ['customers', 'id,name'],
@@ -80,14 +86,15 @@ export default function Operations({ client, org, kind }) {
     setData(null);
     Promise.all(scopes[kind].map(async ([table, fields]) => {
       let query = client.from(table).select(fields).match({ organization_id: org, branch_id: branch });
-      if (['cash_registers','products','customers'].includes(table)) query = query.order('name');
-      if (['inventory_movements','sales','work_orders','quotes'].includes(table)) query = query.order('created_at', { ascending: false });
-      if (table === 'cash_sessions' && kind === 'sales') query = query.is('closed_at', null);
+      if (['cash_registers','products','customers','pos_tables'].includes(table)) query = query.order('name');
+      if (['inventory_movements','sales','work_orders','quotes','pos_orders'].includes(table)) query = query.order('created_at', { ascending: false });
+      if (table === 'cash_sessions' && kind !== 'cash_registers') query = query.is('closed_at', null);
       if (table === 'cash_sessions' && kind === 'cash_registers') {
         query = query.order('closed_at', { ascending: false, nullsFirst: true })
           .order('created_at', { ascending: false }).limit(50);
       }
       if (['inventory_movements','sales','work_orders','quotes'].includes(table)) query = query.limit(50);
+      if (table === 'pos_orders') query = query.in('status', ['Abierta','En preparación','Lista']);
       const { data, error } = await query;
       if (error) throw error;
       return [table, data];
@@ -117,7 +124,7 @@ export default function Operations({ client, org, kind }) {
 
   const insert = (table, fields) => run(() => client.from(table).insert({ organization_id: org, branch_id: branch, ...fields }));
   const rpc = (name, fields) => run(() => client.rpc(name, { p_org: org, p_branch: branch, ...fields }));
-  const title = { inventory_levels: 'Inventario', sales: 'Ventas y pagos', cash_registers: 'Caja', work_orders: 'Órdenes', quotes: 'Cotizaciones' }[kind];
+  const title = { inventory_levels: 'Inventario', sales: 'Ventas y pagos', cash_registers: 'Caja', work_orders: 'Órdenes', quotes: 'Cotizaciones', pos_orders: 'LK POS' }[kind];
   return <section>
     <h2>{title}</h2>
     <label>Sucursal<select value={branch} disabled={busy} onChange={event => {
@@ -131,6 +138,7 @@ export default function Operations({ client, org, kind }) {
     {!data ? <p>{branch ? 'Consultando registros…' : 'Selecciona una sucursal.'}</p>
       : <div key={branch}>
         {kind === 'inventory_levels' && <Inventory data={data} busy={busy} insert={insert} rpc={rpc} />}
+        {kind === 'pos_orders' && <PointOfSale data={data} busy={busy} insert={insert} rpc={rpc} />}
         {kind === 'quotes' && <Quotes data={data} busy={busy} insert={insert} rpc={rpc} />}
         {kind === 'sales' && <Sales data={data} busy={busy} rpc={rpc} />}
         {kind === 'cash_registers' && <Cash data={data} busy={busy} insert={insert} rpc={rpc} />}
@@ -290,4 +298,54 @@ function Quotes({ data, busy, insert, rpc }) {
         }}>Convertir en venta</button>}
     </article>)}</div>
   </>;
+}
+
+function PointOfSale({ data, busy, insert, rpc }) {
+  const [channel, setChannel] = useState('Mesa');
+  const tables = data.pos_tables.filter(table => !data.pos_orders.some(order => order.table_id === table.id));
+  const cash = data.cash_sessions.map(session => ({ id: session.id, name: session.cash_registers?.name || 'Caja' }));
+
+  return <div className="pos-workspace">
+    <RecordForm label="Crear mesa" busy={busy} onSave={value => insert('pos_tables', { name: value.name.trim() })}>
+      <Description label="Nombre de la mesa" name="name" />
+    </RecordForm>
+    <RecordForm label="Abrir cuenta" busy={busy} onSave={value => rpc('lk_open_pos_order', {
+      p_channel: channel, p_table: channel === 'Mesa' ? value.table : null,
+    })}>
+      <label>Tipo de cuenta<select value={channel} onChange={event => setChannel(event.target.value)}>
+        <option>Mesa</option><option>Para llevar</option><option>Domicilio</option>
+      </select></label>
+      {channel === 'Mesa' && <Choice label="Mesa" name="table" options={tables} placeholder="Seleccionar mesa libre" required />}
+    </RecordForm>
+    <h3>Cuentas abiertas y comandas</h3>
+    <div className="lk-cards">{data.pos_orders.map(order => {
+      const advance = status => rpc('lk_advance_pos_order', { p_order: order.id, p_status: status });
+      const lines = order.pos_lines ?? [];
+      const total = lines.reduce((sum, line) => sum + Math.round(Number(line.price) * 100) * line.units, 0) / 100;
+      return <article key={order.id}>
+        <strong>{order.pos_tables?.name || order.channel} · {order.status}</strong>
+        <ul>{lines.map(line => <li key={line.product_id}>{line.units} × {line.products?.name}</li>)}</ul>
+        <p>Total: {total.toFixed(2)}</p>
+        {order.status === 'Abierta' && <>
+          <RecordForm label="Actualizar producto" busy={busy} onSave={value => rpc('lk_set_pos_line', {
+            p_order: order.id, p_product: value.product, p_units: Number(value.units),
+          })}>
+            <Choice label="Producto" name="product" options={data.products} placeholder="Seleccionar producto" required />
+            <Amount label="Cantidad total (0 para quitar)" name="units" initial="1" step="1" />
+          </RecordForm>
+          <button disabled={busy || !lines.length} onClick={() => advance('En preparación')}>Enviar a preparar</button>
+        </>}
+        {order.status === 'En preparación' && <button disabled={busy} onClick={() => advance('Lista')}>Marcar lista</button>}
+        {order.status === 'Lista' && <RecordForm label="Cobrar y cerrar" busy={busy} onSave={value => rpc('lk_checkout_pos', {
+          p_order: order.id, p_method: value.method, p_session: value.method === 'Efectivo' ? value.session || null : null,
+        })}>
+          <Choice label="Método" name="method" options={paymentMethods} />
+          <Choice label="Caja para efectivo" name="session" options={cash} placeholder="Seleccionar caja" />
+        </RecordForm>}
+        <button disabled={busy} onClick={() => {
+          if (window.confirm('¿Cancelar esta cuenta?')) advance('Cancelada');
+        }}>Cancelar cuenta</button>
+      </article>;
+    })}</div>
+  </div>;
 }

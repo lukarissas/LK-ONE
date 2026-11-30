@@ -27,4 +27,5 @@ Cada módulo requiere pruebas de persistencia, aislamiento RLS, permisos, móvil
 - Caja permite alta, apertura y cierre con arqueo. Los abonos en efectivo requieren un turno abierto de la misma sucursal y se incluyen en el efectivo esperado.
 - Órdenes permite crear un encargo y editar su estado operativo.
 - Cotizaciones permite registrar vigencia y convertir a venta una sola vez. Las ventas sin pagos se pueden anular y reponer stock. Reportes agrupa ventas, cobros y saldos por sucursal, fecha y moneda.
-- Los nuevos flujos están disponibles para propietario y administración. Mantener los módulos locales de referencia sin cambios. Quedan pendientes POS de mesas y comandas, devoluciones y reversión de pagos, adjuntos, automatizaciones y reportes adicionales y paridad completa.
+- LK POS permite crear mesas, abrir cuentas de mesa, para llevar o domicilio, agregar productos, preparar, marcar lista, cancelar y cobrar una sola vez. El cierre registra venta, pago y movimiento de stock en la misma transacción.
+- Los nuevos flujos están disponibles para propietario y administración. Mantener los módulos locales de referencia sin cambios. Quedan pendientes estaciones de cocina, reservas, división y traslado de cuentas, devoluciones y reversión de pagos, adjuntos, automatizaciones y reportes adicionales y paridad completa.
