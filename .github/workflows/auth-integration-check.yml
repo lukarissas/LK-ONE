@@ -15,6 +15,12 @@ jobs:
           node-version: '22'
       - name: Install
         run: npm install --ignore-scripts
+      - name: Dependency security audit (report only during remediation)
+        run: npm audit --json > dependency-audit.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: dependency-audit.json
       - name: Tests (legacy + staging)
         run: npm test
       - name: Build (synthetic public key; never deploy this CI artifact)
