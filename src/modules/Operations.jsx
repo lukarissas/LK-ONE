@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+const stations = ['Cocina', 'Bebidas', 'Postres', 'Barra'];
 const movementKinds = ['Entrada', 'Salida', 'Ajuste', 'Merma'];
 const paymentMethods = ['Transferencia', 'Efectivo', 'Tarjeta', 'Otro'];
 const orderStates = ['Recibido', 'En proceso', 'Esperando repuesto', 'Listo para entregar', 'Entregado'];
@@ -31,7 +32,7 @@ function RecordForm({ onSave, label, children, busy }) {
 
 const scopes = {
   inventory_levels: [
-    ['products', 'id,name,sku,price,cost,inventory_levels(quantity)'],
+    ['products', 'id,name,sku,price,cost,station,inventory_levels(quantity)'],
     ['inventory_movements', 'id,kind,quantity,resulting_quantity,reason,products(name)'],
   ],
   sales: [
@@ -46,7 +47,7 @@ const scopes = {
   ],
   pos_orders: [
     ['pos_tables', 'id,name'],
-    ['pos_orders', 'id,status,channel,table_id,pos_tables(name),pos_lines(units,price,product_id,products(name))'],
+    ['pos_orders', 'id,status,channel,table_id,pos_tables(name),pos_lines(units,price,product_id,station,ready,products(name))'],
     ['products', 'id,name,price'],
     ['cash_sessions', 'id,closed_at,cash_registers(name)'],
   ],
@@ -137,7 +138,8 @@ export default function Operations({ client, org, kind }) {
     {notice && <p role="status">{notice}</p>}
     {!data ? <p>{branch ? 'Consultando registros…' : 'Selecciona una sucursal.'}</p>
       : <div key={branch}>
-        {kind === 'inventory_levels' && <Inventory data={data} busy={busy} insert={insert} rpc={rpc} />}
+        {kind === 'inventory_levels' && <Inventory data={data} busy={busy} insert={insert} rpc={rpc} changeStation={(id, station) => run(() =>
+          client.from('products').update({ station }).match({ id, organization_id: org, branch_id: branch }).select('id').single())} />}
         {kind === 'pos_orders' && <PointOfSale data={data} busy={busy} insert={insert} rpc={rpc} />}
         {kind === 'quotes' && <Quotes data={data} busy={busy} insert={insert} rpc={rpc} />}
         {kind === 'sales' && <Sales data={data} busy={busy} rpc={rpc} />}
@@ -148,14 +150,15 @@ export default function Operations({ client, org, kind }) {
   </section>;
 }
 
-function Inventory({ data, busy, insert, rpc }) {
+function Inventory({ data, busy, insert, rpc, changeStation }) {
   return <>
     <RecordForm label="Crear producto" busy={busy} onSave={value => insert('products', {
-      name: value.name.trim(), sku: value.sku.trim() || null, price: Number(value.price), cost: Number(value.cost),
+      name: value.name.trim(), sku: value.sku.trim() || null, price: Number(value.price), cost: Number(value.cost), station: value.station,
     })}>
       <legend>Nuevo producto</legend>
       <Description label="Nombre" name="name" />
       <label>SKU<input name="sku" maxLength={80} /></label>
+      <Choice label="Estación de preparación" name="station" options={stations} />
       <Amount label="Costo" name="cost" initial="0" /><Amount label="Precio" name="price" initial="0" />
     </RecordForm>
     <RecordForm label="Guardar movimiento" busy={busy} onSave={value => rpc('lk_move_stock', {
@@ -170,6 +173,9 @@ function Inventory({ data, busy, insert, rpc }) {
     <h3>Existencias</h3>
     <div className="lk-cards">{data.products.map(product => <article key={product.id}>
       <strong>{product.name}</strong><p>{product.sku || 'Sin SKU'}</p><p>{product.inventory_levels?.[0]?.quantity ?? 0} disponibles</p>
+      <label>Estación<select value={product.station} disabled={busy} onChange={event => changeStation(product.id, event.target.value)}>
+        {stations.map(station => <option key={station}>{station}</option>)}
+      </select></label>
     </article>)}</div>
     <h3>Últimos movimientos</h3>
     <div className="lk-cards">{data.inventory_movements.map(movement => <article key={movement.id}>
@@ -324,7 +330,17 @@ function PointOfSale({ data, busy, insert, rpc }) {
       const total = lines.reduce((sum, line) => sum + Math.round(Number(line.price) * 100) * line.units, 0) / 100;
       return <article key={order.id}>
         <strong>{order.pos_tables?.name || order.channel} · {order.status}</strong>
-        <ul>{lines.map(line => <li key={line.product_id}>{line.units} × {line.products?.name}</li>)}</ul>
+        {stations.map(station => {
+          const group = lines.filter(line => line.station === station);
+          if (!group.length) return null;
+          const ready = group.every(line => line.ready);
+          return <section key={station}>
+            <h4>{station}{ready ? ' · Lista' : ''}</h4>
+            <ul>{group.map(line => <li key={line.product_id}>{line.units} × {line.products?.name}</li>)}</ul>
+            {order.status === 'En preparación' && !ready && <button disabled={busy} onClick={() =>
+              rpc('lk_ready_pos_station', { p_order: order.id, p_station: station })}>Marcar {station} lista</button>}
+          </section>;
+        })}
         <p>Total: {total.toFixed(2)}</p>
         {order.status === 'Abierta' && <>
           <RecordForm label="Actualizar producto" busy={busy} onSave={value => rpc('lk_set_pos_line', {
@@ -335,7 +351,10 @@ function PointOfSale({ data, busy, insert, rpc }) {
           </RecordForm>
           <button disabled={busy || !lines.length} onClick={() => advance('En preparación')}>Enviar a preparar</button>
         </>}
-        {order.status === 'En preparación' && <button disabled={busy} onClick={() => advance('Lista')}>Marcar lista</button>}
+        {order.table_id && tables.length > 0 && <RecordForm label="Trasladar cuenta" busy={busy} onSave={value =>
+          rpc('lk_transfer_pos_table', { p_order: order.id, p_table: value.destination })}>
+          <Choice label="Mesa de destino" name="destination" options={tables} placeholder="Seleccionar mesa libre" required />
+        </RecordForm>}
         {order.status === 'Lista' && <RecordForm label="Cobrar y cerrar" busy={busy} onSave={value => rpc('lk_checkout_pos', {
           p_order: order.id, p_method: value.method, p_session: value.method === 'Efectivo' ? value.session || null : null,
         })}>
