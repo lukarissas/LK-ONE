@@ -1,3 +1,4 @@
+import CompanyProfile from './modules/CompanyProfile';
 import WhatsAppMessages from './modules/WhatsAppMessages';
 import Automations from './modules/Automations';
 import Appearance, { useAppearance } from './modules/Appearance';
@@ -79,9 +80,7 @@ function App(){
  </div><Operations key={org+commercialTab} client={client} org={org} kind={commercialTab}/></section>}
  {admin&&page==='automations'&&<Automations key={org+session.user.id} client={client} org={org} userId={session.user.id}/>}
  {page==='organization_settings'&&<section><h2>Configuración</h2>
- {admin&&<><section className="lk-panel"><h3>Datos de la empresa</h3>
- {error?<p role="alert">{error}</p>:rows===null?<p>Cargando…</p>:!rows.length?<p>Sin datos de configuración.</p>:<dl>{Object.entries(labels).map(([key,label])=><React.Fragment key={key}><dt>{label}</dt><dd>{rows[0][key]??'—'}</dd></React.Fragment>)}</dl>}
- </section><section className="lk-panel"><AccessManagement key={org} client={client} org={org} isOwner={member.role==='owner'} openEmployees={()=>Q('employees')}/></section></>}
+ {admin&&<><section className="lk-panel"><CompanyProfile key={org} client={client} org={org} name={member.organizations.name}/></section><section className="lk-panel"><AccessManagement key={org} client={client} org={org} isOwner={member.role==='owner'} openEmployees={()=>Q('employees')}/></section></>}
  <div className="lk-panel"><Appearance value={appearance} save={saveAppearance}/></div>
  </section>}</section>}</div></main></div>}<p className="lk-auth-status" role="status">{message||configError}</p></div>
 }
