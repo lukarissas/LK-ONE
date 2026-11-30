@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export default function WhatsAppMessages({ client, org }) {
+export default function WhatsAppMessages({ client, org, templates = false }) {
   const [branches, setBranches] = useState([]);
   const [branch, setBranch] = useState('');
   const [kind, setKind] = useState('customers');
@@ -61,7 +61,15 @@ export default function WhatsAppMessages({ client, org }) {
     : null;
 
   return <section>
-    <h2>Mensajes WhatsApp</h2>
+    <h2>{templates ? 'Automatizaciones' : 'Mensajes WhatsApp'}</h2>
+    {templates && <label>Plantilla<select defaultValue="" onChange={event => {
+      if (event.target.value) setMessage(event.target.value);
+    }}>
+      <option value="">Elegir plantilla</option>
+      <option value="Hola, te recordamos tu próxima cita. ¿Puedes confirmar tu asistencia?">Recordatorio de cita</option>
+      <option value="Hola, queremos saber cómo te fue con tu servicio. ¿Cómo podemos ayudarte?">Seguimiento de servicio</option>
+      <option value="Hola, gracias por contactarnos. ¿En qué podemos ayudarte?">Bienvenida</option>
+    </select></label>}
     <p>El mensaje se abre listo para revisar. Confirma el envío desde la cuenta de WhatsApp o WhatsApp Business que tengas abierta. Para usar el número de la empresa, abre su cuenta de WhatsApp Business.</p>
     <label>Sucursal<select value={branch} onChange={event => { clearRecipient(); setPeople([]); setBranch(event.target.value); }}>
       {branches.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
