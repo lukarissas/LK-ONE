@@ -1,3 +1,19 @@
-name = "lk-one"
+# Dedicated staging Pages project. Public browser configuration only.
+name = "lk-one-staging-v2"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-11-18"
+
+[vars]
+VITE_SUPABASE_URL = "https://svyszbhdrvtgwvljmyhk.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xHwFOAjkizscE8PUpN10Rg_fSQGSKuh"
+NODE_VERSION = "22"
+
+[env.production.vars]
+VITE_SUPABASE_URL = "https://svyszbhdrvtgwvljmyhk.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xHwFOAjkizscE8PUpN10Rg_fSQGSKuh"
+NODE_VERSION = "22"
+
+[env.preview.vars]
+VITE_SUPABASE_URL = "https://svyszbhdrvtgwvljmyhk.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xHwFOAjkizscE8PUpN10Rg_fSQGSKuh"
+NODE_VERSION = "22"
