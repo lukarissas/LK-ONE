@@ -18,3 +18,13 @@ Referencia: main 1.16, index.html, app.js, core.js, pos-core.js, automation-core
 | Configuración | preferencias, permisos, apariencia |
 
 Cada módulo requiere pruebas de persistencia, aislamiento RLS, permisos, móvil y escritorio antes de declararse completo. Tablas employee_services, employee_schedules y employee_time_off verificadas en staging; UI pendiente.
+
+## Flujos conectados en staging
+
+- CRM, servicios, profesionales, agenda, PIN y gestión de accesos tienen pantallas React conectadas.
+- Inventario permite crear productos y registrar entrada, salida, ajuste y merma. Supabase guarda movimiento y existencia en la misma transacción.
+- Ventas permite una línea de producto o un concepto libre, con pago inicial opcional y abonos posteriores. El servidor calcula el total del producto, descuenta stock y registra el pago de manera atómica.
+- Caja permite alta, apertura y cierre con arqueo. Los abonos en efectivo requieren un turno abierto de la misma sucursal y se incluyen en el efectivo esperado.
+- Órdenes permite crear un encargo y editar su estado operativo.
+- Cotizaciones permite registrar vigencia y convertir a venta una sola vez. Las ventas sin pagos se pueden anular y reponer stock. Reportes agrupa ventas, cobros y saldos por sucursal, fecha y moneda.
+- Los nuevos flujos están disponibles para propietario y administración. Mantener los módulos locales de referencia sin cambios. Quedan pendientes POS de mesas y comandas, devoluciones y reversión de pagos, adjuntos, automatizaciones y reportes adicionales y paridad completa.
