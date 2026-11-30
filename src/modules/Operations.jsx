@@ -69,6 +69,7 @@ export default function Operations({ client, org, kind }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
+  const [refreshError, setRefreshError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -84,24 +85,44 @@ export default function Operations({ client, org, kind }) {
   useEffect(() => {
     if (!branch) return;
     let active = true;
-    setData(null);
-    Promise.all(scopes[kind].map(async ([table, fields]) => {
-      let query = client.from(table).select(fields).match({ organization_id: org, branch_id: branch });
-      if (['cash_registers','products','customers','pos_tables'].includes(table)) query = query.order('name');
-      if (['inventory_movements','sales','work_orders','quotes','pos_orders'].includes(table)) query = query.order('created_at', { ascending: false });
-      if (table === 'cash_sessions' && kind !== 'cash_registers') query = query.is('closed_at', null);
-      if (table === 'cash_sessions' && kind === 'cash_registers') {
-        query = query.order('closed_at', { ascending: false, nullsFirst: true })
-          .order('created_at', { ascending: false }).limit(50);
+    let inFlight = false;
+    async function refresh() {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const result = await Promise.all(scopes[kind].map(async ([table, fields]) => {
+          let query = client.from(table).select(fields).match({ organization_id: org, branch_id: branch });
+          if (['cash_registers','products','customers','pos_tables'].includes(table)) query = query.order('name');
+          if (['inventory_movements','sales','work_orders','quotes','pos_orders'].includes(table)) query = query.order('created_at', { ascending: false });
+          if (table === 'cash_sessions' && kind !== 'cash_registers') query = query.is('closed_at', null);
+          if (table === 'cash_sessions' && kind === 'cash_registers') {
+            query = query.order('closed_at', { ascending: false, nullsFirst: true })
+              .order('created_at', { ascending: false }).limit(50);
+          }
+          if (['inventory_movements','sales','work_orders','quotes'].includes(table)) query = query.limit(50);
+          if (table === 'pos_orders') query = query.in('status', ['Abierta','En preparación','Lista']);
+          const { data, error } = await query;
+          if (error) throw error;
+          return [table, data];
+        }));
+        if (active) {
+          setData(Object.fromEntries(result));
+          setRefreshError('');
+        }
+      } catch (error) {
+        if (active) setRefreshError(error.message);
+      } finally {
+        inFlight = false;
       }
-      if (['inventory_movements','sales','work_orders','quotes'].includes(table)) query = query.limit(50);
-      if (table === 'pos_orders') query = query.in('status', ['Abierta','En preparación','Lista']);
-      const { data, error } = await query;
-      if (error) throw error;
-      return [table, data];
-    })).then(result => { if (active) setData(Object.fromEntries(result)); })
-      .catch(error => { if (active) setError(error.message); });
-    return () => { active = false; };
+    }
+    refresh();
+    const timer = kind === 'pos_orders' ? window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 8000) : null;
+    return () => {
+      active = false;
+      if (timer !== null) window.clearInterval(timer);
+    };
   }, [client, org, branch, kind, revision]);
 
   async function run(action) {
@@ -132,11 +153,13 @@ export default function Operations({ client, org, kind }) {
       setData(null);
       setNotice('');
       setError('');
+      setRefreshError('');
       setBranch(event.target.value);
     }}>{branches.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select></label>
     {error && <p role="alert">{error}</p>}
+    {refreshError && <p role="alert">No se pudieron actualizar los registros: {refreshError}</p>}
     {notice && <p role="status">{notice}</p>}
-    {!data ? <p>{branch ? 'Consultando registros…' : 'Selecciona una sucursal.'}</p>
+    {!data ? <p>{branch ? (refreshError ? 'Registros no disponibles.' : 'Consultando registros…') : 'Selecciona una sucursal.'}</p>
       : <div key={branch}>
         {kind === 'inventory_levels' && <Inventory data={data} busy={busy} insert={insert} rpc={rpc} changeStation={(id, station) => run(() =>
           client.from('products').update({ station }).match({ id, organization_id: org, branch_id: branch }).select('id').single())} />}
