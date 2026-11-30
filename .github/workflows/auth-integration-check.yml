@@ -13,7 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --ignore-scripts
-      - run: npm test
-      - run: npm run build -- --base=./
-      - run: test -f dist/auth-preview.html && test -f dist/index.html && test -f dist/appointments.html
+      - name: Install
+        run: npm install --ignore-scripts
+      - name: Tests (legacy + staging)
+        run: npm test
+      - name: Build (synthetic public key; never deploy this CI artifact)
+        env:
+          VITE_SUPABASE_URL: https://svyszbhdrvtgwvljmyhk.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_CI_TEST_ONLY_NOT_A_REAL_KEY
+        run: npm run build -- --base=./
+      - name: Check output files
+        run: test -f dist/auth-preview.html && test -f dist/index.html && test -f dist/appointments.html
