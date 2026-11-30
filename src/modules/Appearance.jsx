@@ -61,7 +61,7 @@ export function useAppearance(userId) {
 export default function Appearance({ value, save }) {
   const [storageError, setStorageError] = useState(false);
   return <section>
-    <h2>Apariencia</h2>
+    <h2>Personalización</h2>
     <p>Los cambios se aplican al instante y se guardan para tu cuenta en este navegador.</p>
     {Object.entries(options).map(([field, [label, choices]]) => <label key={field}>
       {label}
@@ -69,7 +69,7 @@ export default function Appearance({ value, save }) {
         {Object.entries(choices).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>)}
-    <button className="btn" onClick={() => setStorageError(!save(defaults))}>Restablecer apariencia</button>
+    <button className="btn" onClick={() => setStorageError(!save(defaults))}>Restablecer personalización</button>
     {storageError && <p role="alert">El navegador aplicó los cambios, pero no pudo guardarlos.</p>}
   </section>;
 }
