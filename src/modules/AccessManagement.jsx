@@ -1,11 +1,11 @@
 import React,{useEffect,useState} from 'react';
 export default function AccessManagement({client,org}){
+ const [busy,U]=useState(false),[rev,V]=useState(0),[draft,D]=useState({});
  const [pins,SP]=useState({});
  async function pinAction(r,revoke=false){if(busy)return;const pin=pins[r.user_id]||'';if(!revoke&&!/^[0-9]{6}$/.test(pin)){E('Introduce seis dígitos');return}if(!window.confirm(revoke?'¿Revocar PIN?':'¿Asignar o restablecer PIN?'))return;U(true);E('');try{const {error}=await client.rpc(revoke?'lk_revoke_employee_pin':'lk_set_employee_pin',{p_org:org,p_user:r.user_id,...(revoke?{}:{p_pin:pin})});if(error)throw error;SP({});V(v=>v+1)}catch(e){E(e.message)}finally{U(false)}}
  const [employees,A]=useState([]),[chosen,C]=useState({});
  useEffect(()=>{let live=true;client.from('employees').select('id,name,branch_id,user_id').eq('organization_id',org).order('name').then(({data,error})=>{if(live){if(error)E(error.message);else A(data||[])}});return()=>{live=false}},[client,org,rev]);
  async function assign(r){const e=employees.find(x=>x.id===chosen[r.user_id]);if(!e||busy)return;U(true);E('');try{const {error}=await client.rpc('lk_assign_employee_access',{p_org:org,p_branch:e.branch_id,p_employee:e.id,p_user:r.user_id});if(error)throw error;C({});V(v=>v+1)}catch(e){E(e.message)}finally{U(false)}}
- const [busy,U]=useState(false),[rev,V]=useState(0),[draft,D]=useState({});
  async function save(r){if(busy||r.role==='owner')return;const d=draft[r.user_id]||r;if(!window.confirm('¿Aplicar cambios de acceso a esta cuenta?'))return;U(true);E('');try{const {error}=await client.rpc('lk_manage_member',{p_org:org,p_user:r.user_id,p_role:d.role,p_active:d.active});if(error)throw error;D({});Q(false);V(v=>v+1)}catch(e){E(e.message)}finally{U(false)}}
  const [rows,R]=useState([]),[error,E]=useState(''),[ready,Q]=useState(false);
  useEffect(()=>{let live=true;client.from('organization_members').select('user_id,role,active').eq('organization_id',org).order('role').then(({data,error})=>{if(!live)return;if(error)E(error.message);else R(data||[]);Q(true)});return()=>{live=false}},[client,org,rev]);
