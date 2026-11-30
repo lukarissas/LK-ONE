@@ -6,7 +6,7 @@ const ok = (db, type, raw, editId) => { const v = C.validate(type, raw, db, { ed
 test('migrar datos de 1.05 / 0.4 sin perder nada y fijar esquema 10', () => {
   const legacy = { profile: { name: 'Viejo', currency: 'USD' }, clients: [{ id: 7, name: 'A', phone: '1' }], services: [], appointments: [{ id: 3, clientId: 7, serviceId: 1, date: '2026-01-01', time: '09:00' }], payments: [], products: [], orders: [] };
   const db = C.migrate(legacy);
-  assert.strictEqual(db.meta.schemaVersion, 10); assert.strictEqual(db.profile.name, 'Viejo'); assert.strictEqual(db.clients[0].id, 7);
+  assert.strictEqual(db.meta.schemaVersion, 11); assert.strictEqual(db.profile.name, 'Viejo'); assert.strictEqual(db.clients[0].id, 7);
   assert.deepStrictEqual(db.attachments, []); assert.strictEqual(db.appointments[0].status, 'Pendiente'); assert.ok(db.meta.nextId > 7);
   assert.strictEqual(legacy.profile.language, undefined, 'no muta la entrada');
   assert.ok(C.migrate(null).organizationUnits.length === 1);
@@ -162,9 +162,26 @@ test('1.13.5: horario laboral, pausas, vacaciones y cierre de empresa bloquean d
 
 test('1.13.6: dashboard configurable se migra y conserva preferencias por perfil', () => {
   const db = C.defaultDb();
-  assert.strictEqual(db.meta.schemaVersion, 10);
+  assert.strictEqual(db.meta.schemaVersion, 11);
   assert.ok(Array.isArray(db.profile.dashboard.widgets));
   const old = C.migrate({ profile: { name: 'Negocio anterior' }, users: [{ id: 4, name: 'Ana', role: 'employee' }] });
   assert.ok(Array.isArray(old.profile.dashboard.widgets));
   assert.deepStrictEqual(old.users[0].preferences, {});
+});
+
+
+test('1.16.0: migración conserva servicios y citas y normaliza buffers de preparación', () => {
+  const db = C.migrate({
+    meta: { nextId: 3, schemaVersion: 10 },
+    services: [{ id: 1, name: 'Masaje', duration: 60, price: 80 }],
+    clients: [{ id: 2, name: 'Cliente' }],
+    appointments: [{ id: 3, clientId: 2, serviceId: 1, date: C.today(), time: '10:00', status: 'Confirmada' }]
+  });
+  assert.equal(db.meta.schemaVersion, 11);
+  assert.equal(db.services[0].bufferBefore, 0);
+  assert.equal(db.services[0].bufferAfter, 0);
+  assert.equal(db.appointments.length, 1);
+  db.services[0].bufferAfter = 15; db.appointments[0].bufferAfter = 15;
+  const conflicts = C.appointmentConflicts(db, { date: C.today(), time: '11:05', serviceId: 1, workerId: null });
+  assert.equal(conflicts.length, 1, 'el tiempo de limpieza bloquea el siguiente espacio');
 });

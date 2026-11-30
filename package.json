@@ -1,14 +1,24 @@
 {
   "name": "lukaris",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "private": true,
-  "description": "LK ONE: plataforma de gestión multisectorial con LK POS (beta de transición SaaS).",
+  "description": "LK ONE 1.16: agenda avanzada en React para spas, estética y servicios.",
   "scripts": {
     "start": "node server.js",
     "check": "node --check catalog.js && node --check core.js && node --check pos-core.js && node --check automation-core.js && node --check app.js && node --check pos-ui.js && node --check server.js",
-    "test": "npm run check && node --test"
+    "test": "npm run check && node --test",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "vite": "^5.4.14"
   }
 }

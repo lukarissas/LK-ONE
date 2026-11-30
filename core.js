@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : globalThis, function () {
 
 const Cat = typeof module === 'object' && module.exports ? require('./catalog.js') : globalThis.LKCatalog;
-const APP_VERSION = '1.14.0', SCHEMA_VERSION = 10, KEY = 'lukaris-beta-v02';
+const APP_VERSION = '1.16.0', SCHEMA_VERSION = 11, KEY = 'lukaris-beta-v02';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const FILE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'ppt', 'pptx', 'odt', 'ods'];
 const APPT_STATUS = ['Confirmada', 'Pendiente', 'Atendida', 'Cancelada', 'Pendiente de reprogramación'];
@@ -53,7 +53,7 @@ const activeSales = db => db.sales.filter(s => !s.voided);
 // ---------- datos iniciales y migración ----------
 function defaultProfile() {
   let tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
-  return { name: 'Mi negocio', type: 'services', activity: 'professional_services', currency: 'COP', country: '', language: 'es', timezone: tz, dateFormat: 'auto', timeFormat: '24h', logo: '', accountMode: 'both', productMode: 'suite', onboarded: false, modules: [], appearance: { theme: 'emerald', font: 'system', scale: 'normal', radius: 'normal' } };
+  return { name: 'Mi negocio', type: 'services', activity: 'professional_services', currency: 'COP', country: '', language: 'es', timezone: tz, dateFormat: 'auto', timeFormat: '24h', logo: '', accountMode: 'both', productMode: 'suite', onboarded: false, modules: [], appearance: { theme: 'graphite', mode: 'dark', font: 'inter', scale: 'normal', radius: 'large' } };
 }
 function defaultPos() {
   return { settings: { taxRate: 0, taxIncluded: false, tipPercent: 10, allowNegativeStock: false, extraMethods: [], stations: ['Cocina', 'Bebidas', 'Postres', 'Barra'], notifyPhone: '', notifyChannel: 'both', notifyAudience: 'assigned', notifySingleUserId: '' }, counters: { order: 0, shift: 0 }, tables: [], categories: [], menu: [], orders: [], shifts: [], waste: [], notifications: [] };
@@ -93,7 +93,8 @@ function migrate(raw) {
   for (const u of db.users) { u.email = String(u.email || '').trim().toLowerCase(); u.passwordHash = u.passwordHash || ''; u.passwordSalt = u.passwordSalt || ''; u.lastName = u.lastName || ''; u.phone = u.phone || ''; u.station = u.station || ''; u.preferences = isObj(u.preferences) ? u.preferences : {}; u.schedule = { days: [1,2,3,4,5,6], start: '09:00', end: '18:00', breakStart: '13:00', breakEnd: '14:00', break2Start: '', break2End: '', ...(isObj(u.schedule) ? u.schedule : {}) }; u.vacations = Array.isArray(u.vacations) ? u.vacations : []; }
   if (!Array.isArray(db.organizationUnits) || !db.organizationUnits.length)
     db.organizationUnits = [{ id: 1, name: db.profile.name || 'Mi negocio', kind: 'business', parentId: null, country: db.profile.country || '' }];
-  for (const a of db.appointments) { a.status = APPT_STATUS.includes(a.status) ? a.status : 'Pendiente'; a.price = +a.price || 0; a.notes = a.notes || ''; if (a.workerId == null) a.workerId = null; }
+  for (const s of db.services) { s.bufferBefore = Math.max(0, Number(s.bufferBefore) || 0); s.bufferAfter = Math.max(0, Number(s.bufferAfter) || 0); s.category = s.category || ''; }
+  for (const a of db.appointments) { a.bufferBefore = Math.max(0, Number(a.bufferBefore ?? db.services.find(s => s.id === a.serviceId)?.bufferBefore) || 0); a.bufferAfter = Math.max(0, Number(a.bufferAfter ?? db.services.find(s => s.id === a.serviceId)?.bufferAfter) || 0); a.status = APPT_STATUS.includes(a.status) ? a.status : 'Pendiente'; a.price = +a.price || 0; a.notes = a.notes || ''; if (a.workerId == null) a.workerId = null; }
   for (const c of db.clients) { c.phone = c.phone || ''; c.email = c.email || ''; c.notes = c.notes || ''; c.documentType = c.documentType || 'CC'; c.documentNumber = c.documentNumber || ''; }
   let max = 0;
   const seen = r => { const n = +(r && r.id); if (Number.isFinite(n) && n > max) max = n; };
@@ -272,10 +273,14 @@ function addTimeOff(db, workerId, start, end, reason = '') {
 // ---------- agenda ----------
 const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
 function appointmentConflicts(db, { date, time, serviceId, workerId }, ignoreId = null) {
-  const dur = id => +(db.services.find(s => s.id === +id)?.duration) || 30;
-  const s1 = toMin(time), e1 = s1 + dur(serviceId);
+  const service = db.services.find(s => s.id === +serviceId) || {};
+  const s1 = toMin(time) - Math.max(0, Number(service.bufferBefore) || 0);
+  const e1 = toMin(time) + (Number(service.duration) || 30) + Math.max(0, Number(service.bufferAfter) || 0);
   return db.appointments.filter(a => a.id !== ignoreId && a.date === date && a.status !== 'Cancelada' && a.status !== 'Pendiente de reprogramación' && !(workerId && workerId !== 'auto' && a.workerId && a.workerId !== workerId) && (() => {
-    const s2 = toMin(a.time), e2 = s2 + dur(a.serviceId); return s1 < e2 && s2 < e1;
+    const oldService = db.services.find(s => s.id === +a.serviceId) || {};
+    const s2 = toMin(a.time) - Math.max(0, Number(a.bufferBefore ?? oldService.bufferBefore) || 0);
+    const e2 = toMin(a.time) + (Number(oldService.duration) || 30) + Math.max(0, Number(a.bufferAfter ?? oldService.bufferAfter) || 0);
+    return s1 < e2 && s2 < e1;
   })());
 }
 

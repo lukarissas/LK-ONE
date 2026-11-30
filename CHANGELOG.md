@@ -1,3 +1,21 @@
+# Changelog · LK ONE
+
+## [1.16.0] - 2026-11-26
+- Añade LK Appointments en React como nueva experiencia multipágina sin retirar la interfaz heredada.
+- Agenda diaria/semanal, alta de citas, clientes y servicios; configuración de duración y buffers antes/después.
+- Asignación automática equilibrada y validación de jornada, pausas, vacaciones, cierres y conflictos locales.
+- Migra esquema local a 11 preservando datos existentes y la clave de almacenamiento.
+- WhatsApp automático, sincronización SaaS y reservas públicas permanecen pendientes; no se simulan integraciones.
+
+# Changelog · LK ONE
+
+## [1.16.0] - 2026-11-23
+- Renovación visual: tema oscuro grafito/negro como predeterminado, superficies redondeadas, navegación y tarjetas con jerarquía visual renovada.
+- LK POS: catálogo con tarjetas visuales, espacio para fotografía de producto y estados de disponibilidad más claros.
+- Conserva la lógica de pedidos, cuentas, cocina, inventario, caja y reportes de la versión 1.14.0.
+- Se mantiene SCHEMA_VERSION 10 y la clave de almacenamiento local para preservar los datos existentes.
+- Se documenta el catálogo comercial actualizado y las integraciones que aún requieren servicios externos.
+
 # Changelog
 
 ## [1.14.0] - 2026-11-18

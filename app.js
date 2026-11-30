@@ -1,5 +1,5 @@
 'use strict';
-/* LK ONE 1.14.0 · interfaz. La lógica de negocio vive en core.js; el guardado, en Store. */
+/* LK ONE 1.16.0 · interfaz. La lógica de negocio vive en core.js; el guardado, en Store. */
 const C = LukarisCore, Cat = C.Cat;
 const { esc, saleBalance, saleStatus, today, formatBytes } = C;
 let db, page = 'home', apptView = 'list', calStart = null;
@@ -676,13 +676,13 @@ function uploadLogo(input) {
   img.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo leer la imagen.', 'err'); }; img.src = url;
 }
 function applyAppearance() {
-  const a = db.profile.appearance || {}, root = document.documentElement;
-  const themes = { emerald: ['#165d52','#e6f3ef','#122b2a'], ocean: ['#245b9b','#e8f1fb','#142b45'], violet: ['#6941a5','#f0eafb','#2b2040'], rose: ['#ad496d','#faeaf0','#442332'], slate: ['#475569','#edf0f4','#202936'], amber: ['#b45309','#fdf1e1','#3b2410'], indigo: ['#4338ca','#ecebfb','#1e1b4b'] };
+  const a = db.profile.appearance || { mode: 'dark', theme: 'graphite', font: 'inter', radius: 'large' }, root = document.documentElement;
+  const themes = { graphite: ['#b8a0ff','#211a35','#08090d'], emerald: ['#165d52','#e6f3ef','#122b2a'], ocean: ['#245b9b','#e8f1fb','#142b45'], violet: ['#6941a5','#f0eafb','#2b2040'], rose: ['#ad496d','#faeaf0','#442332'], slate: ['#475569','#edf0f4','#202936'], amber: ['#b45309','#fdf1e1','#3b2410'], indigo: ['#4338ca','#ecebfb','#1e1b4b'] };
   const t = themes[a.theme] || themes.emerald; root.style.setProperty('--brand', t[0]); root.style.setProperty('--soft', t[1]); root.style.setProperty('--side-bg', t[2]);
-  const fonts = { system: 'system-ui,sans-serif', inter: 'Inter,system-ui,sans-serif', serif: 'Georgia,serif', mono: 'ui-monospace,monospace' };
+  const fonts = { system: 'system-ui,sans-serif', inter: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif', serif: 'Georgia,serif', mono: 'ui-monospace,monospace' };
   document.body.style.fontFamily = fonts[a.font] || fonts.system; document.body.style.fontSize = ({compact:'14px',normal:'15px',large:'17px'})[a.scale] || '15px';
   root.dataset.radius = a.radius || 'normal';
-  document.body.classList.toggle('dark-mode', a.mode === 'dark');
+  document.body.classList.toggle('dark-mode', a.mode !== 'light');
 }
 function teamSection() {
   const permRows = [['page.pos', 'Ver LK POS'], ['pos.orders', 'Tomar pedidos'], ['pos.kitchen', 'Vista de cocina'], ['pos.pay', 'Registrar pagos'], ['pos.shift', 'Abrir y cerrar caja'], ['pos.discount', 'Aplicar descuentos'], ['pos.void', 'Anular / cancelar'], ['pos.refund', 'Reembolsos'], ['pos.menu', 'Menú y mesas'], ['pos.reports', 'Reportes POS'], ['inventory.edit', 'Cambiar inventario'], ['delete.records', 'Eliminar registros'], ['settings.profile', 'Configuración'], ['users.manage', 'Usuarios']];
@@ -719,7 +719,7 @@ ${!active.has('pos') && (db.pos.tables.length || db.pos.orders.length || db.pos.
 <section class="card"><h3>2. Personalización visual</h3><p class="desc">Adapta la apariencia de LK ONE a la identidad de tu negocio. Los cambios se guardan en el perfil de esta instalación.</p>
 <div class="formgrid">
 <label class="field">Modo de interfaz<select data-appearance="mode"><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
-<label class="field">Tema de color<select data-appearance="theme"><option value="emerald">Esmeralda</option><option value="ocean">Azul océano</option><option value="violet">Violeta</option><option value="rose">Rosa</option><option value="slate">Grafito</option><option value="amber">Ámbar</option><option value="indigo">Índigo</option></select></label>
+<label class="field">Tema de color<select data-appearance="theme"><option value="graphite">Graphite · LUKARIS</option><option value="emerald">Esmeralda</option><option value="ocean">Azul océano</option><option value="violet">Violeta</option><option value="rose">Rosa</option><option value="slate">Grafito</option><option value="amber">Ámbar</option><option value="indigo">Índigo</option></select></label>
 <label class="field">Tipografía<select data-appearance="font"><option value="system">Moderna del sistema</option><option value="inter">Inter</option><option value="serif">Serif elegante</option><option value="mono">Monoespaciada</option></select></label>
 <label class="field">Tamaño de texto<select data-appearance="scale"><option value="compact">Compacto</option><option value="normal">Normal</option><option value="large">Grande</option></select></label>
 <label class="field">Estilo de bordes<select data-appearance="radius"><option value="sharp">Rectos</option><option value="normal">Redondeados</option><option value="soft">Muy redondeados</option></select></label>
@@ -733,7 +733,7 @@ ${can('backup') ? `<div class="inline-actions">${btn('↓ Exportar respaldo JSON
 <div class="inline-actions">${['clients:Clientes', 'appointments:Citas', 'sales:Ventas', 'payments:Pagos', 'products:Productos'].map(x => btn('↓ ' + x.split(':')[1] + ' CSV', 'export-csv', { kind: x.split(':')[0] })).join('')}</div>
 <div class="notice">Importar reemplaza los datos actuales tras pedir confirmación. En modo servidor se guardan además 14 copias diarias en <b>data/backups/</b>.</div></section>
 ${can('backup') ? `<section class="card danger-zone"><h3>Zona de riesgo</h3><p class="desc">Vuelve a los datos de demostración y elimina todos los adjuntos.</p>${btn('Cargar escenario comercial completo', 'load-showcase', {}, 'primary')} ${btn('Restablecer datos básicos', 'reset-data', {}, 'danger')}</section>` : ''}`;
-  document.querySelectorAll('[data-appearance]').forEach(el => { el.value = (P.appearance || {})[el.dataset.appearance] || ({theme:"emerald",mode:"light",font:"system",scale:"normal",radius:"normal"})[el.dataset.appearance]; });
+  document.querySelectorAll('[data-appearance]').forEach(el => { el.value = (P.appearance || {})[el.dataset.appearance] || ({theme:"graphite",mode:"dark",font:"inter",scale:"normal",radius:"soft"})[el.dataset.appearance]; });
 }
 
 // ================= Eventos y arranque =================

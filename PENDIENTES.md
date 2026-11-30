@@ -28,3 +28,11 @@
 - Nunca incluir Supabase `service_role`, claves privadas ni secretos de proveedor en variables `VITE_*` o en archivos servidos al navegador.
 - Las políticas RLS requieren que el usuario esté autenticado y sea miembro activo de la organización.
 - El SQL inicial es un punto de partida que debe probarse en un proyecto Supabase real antes de cargar datos.
+
+
+## Estado añadido en 1.16.0
+- LK Appointments React está disponible como experiencia multipágina local.
+- Su almacenamiento comparte `lukaris-beta-v02` con la app principal cuando ambas se abren bajo el mismo origen.
+- La pantalla React no sustituye aún toda la interfaz heredada ni habilita sincronización multiusuario.
+- WhatsApp Business API, webhooks y tareas programadas siguen pendientes de credenciales, backend seguro y proveedor.
+- Para comercializar citas con un spa en operación real: probar agenda, empleados, buffers y concurrencia; después completar Auth/RLS y persistencia remota.

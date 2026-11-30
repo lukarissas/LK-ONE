@@ -19,3 +19,10 @@ Escapado `esc()` de todo dato pintado, CSP estricta, sin `on*=`, CSV neutralizad
 
 ## Propuesta de arquitectura para producción
 API con autenticación (sesiones/JWT), PostgreSQL con `tenant_id`, tablas por entidad en vez de documento único, WebSocket/SSE para cocina, cola de trabajos para WhatsApp (Cloud API + webhook), almacenamiento de objetos para adjuntos. La lógica pura de los módulos UMD se reutiliza en el servidor.
+
+
+## LK ONE 1.16.0
+- Se incorpora una experiencia de agenda en React (`src/appointments.jsx`) compilada por Vite.
+- La página `appointments.html` convive con la interfaz heredada; no se declara migración completa a React.
+- La lógica de agenda React lee/escribe en el estado local compartido, en el mismo origen.
+- El esquema local avanza a 11 y conserva la clave `lukaris-beta-v02`.

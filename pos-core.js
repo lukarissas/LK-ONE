@@ -58,7 +58,7 @@ function validate(type, raw, db, ctx = {}) {
       break;
     }
     case 'pos-item': {
-      const n = v.text('name', { req: true, max: 100 }); v.text('note', { max: 200 }); v.num('price', { min: 0 }); v.num('cost', { req: false });
+      const n = v.text('name', { req: true, max: 100 }); v.text('note', { max: 200 }); v.num('price', { min: 0 }); v.num('cost', { req: false }); value.imageUrl = v.text('imageUrl', { max: 1000 }); if (value.imageUrl && !/^https?:\/\//i.test(value.imageUrl)) errors.imageUrl = 'Usa una dirección de imagen http o https.';
       const cat = db.pos.categories.find(c => c.id === Number(raw.categoryId)); if (!cat) errors.categoryId = 'Selecciona una categoría.'; value.categoryId = cat ? cat.id : null;
       v.one('station', STATIONS); value.available = raw.available !== 'no';
       if (n && db.pos.menu.some(m => m.name.toLowerCase() === n.toLowerCase() && m.id !== ctx.editId)) errors.name = 'Ya existe un producto con ese nombre.';
@@ -142,7 +142,7 @@ function removeCategory(db, id, actor) {
 }
 function saveItem(db, v, editId = null, actor) {
   const d = need(actor, 'pos.menu'); if (d) return d;
-  const data = { name: v.name, categoryId: v.categoryId, price: v.price, cost: v.cost || 0, station: v.station, available: v.available, recipe: v.recipe, note: v.note || '' };
+  const data = { name: v.name, categoryId: v.categoryId, price: v.price, cost: v.cost || 0, station: v.station, available: v.available, recipe: v.recipe, note: v.note || '', imageUrl: v.imageUrl || '' };
   if (editId) { const m = findItem(db, editId); if (!m) return fail('El producto ya no existe.'); Object.assign(m, data); return { ok: true, id: m.id }; }
   const m = { id: C.nextId(db), ...data }; db.pos.menu.push(m); return { ok: true, id: m.id };
 }

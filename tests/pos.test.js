@@ -24,6 +24,13 @@ test('actividades: LK POS se recomienda en gastronomía y comercio minorista; bu
   assert.ok(C.validate('profile', { name: 'X', activity: 'inexistente', currency: 'USD', language: 'es', timezone: 'UTC', accountMode: 'both' }, db).errors.activity);
   const before = JSON.stringify(db.clients); C.commit(db, 'profile', r.value); assert.strictEqual(JSON.stringify(db.clients), before, 'cambiar actividad no borra datos'); assert.ok(C.recommendedModules(db.profile).includes('pos'));
 });
+test('LK POS: fotografía opcional de producto valida URL y se conserva al guardar', () => {
+  const { db, burger } = setup();
+  const raw = { name: 'Hamburguesa clásica', categoryId: String(burger.categoryId), station: burger.station, price: String(burger.price), cost: String(burger.cost || 0), available: 'yes', imageUrl: 'https://cdn.example.com/burger.webp' };
+  const v = P.validate('pos-item', raw, db, { editId: burger.id }); assert.ok(v.ok, JSON.stringify(v.errors));
+  assert.ok(P.saveItem(db, v.value, burger.id).ok); assert.strictEqual(P.findItem(db, burger.id).imageUrl, raw.imageUrl);
+  const bad = P.validate('pos-item', { ...raw, imageUrl: 'javascript:alert(1)' }, db, { editId: burger.id }); assert.match(bad.errors.imageUrl, /http o https/);
+});
 test('mesas: crear, editar, estados automáticos y eliminación protegida', () => {
   const { db, t } = setup(); assert.strictEqual(P.tableStatus(db, t).status, 'Libre');
   const v = P.validate('pos-table', { name: '1', capacity: 4 }, db); assert.ok(v.errors.name, 'nombre duplicado');
@@ -123,7 +130,7 @@ test('roles y permisos', () => {
 });
 test('migración desde 1.11: añade LK POS, usuarios e integraciones sin perder datos', () => {
   const old = JSON.parse(JSON.stringify(require('fs').readFileSync(__dirname + '/../tests/fixture-1.11.json', 'utf8') ? JSON.parse(require('fs').readFileSync(__dirname + '/../tests/fixture-1.11.json', 'utf8')) : {}));
-  const db = C.migrate(old); assert.strictEqual(db.meta.schemaVersion, 10); assert.ok(db.pos && Array.isArray(db.pos.orders) && db.users && db.outbox && db.integrations.whatsapp.status === 'No conectado'); assert.strictEqual(db.clients.length, old.clients.length); assert.strictEqual(db.profile.activity, 'barbershop'); assert.ok(db.meta.nextId > 50);
+  const db = C.migrate(old); assert.strictEqual(db.meta.schemaVersion, 11); assert.ok(db.pos && Array.isArray(db.pos.orders) && db.users && db.outbox && db.integrations.whatsapp.status === 'No conectado'); assert.strictEqual(db.clients.length, old.clients.length); assert.strictEqual(db.profile.activity, 'barbershop'); assert.ok(db.meta.nextId > 50);
   assert.ok(db.profile.modules.includes('automations'));
 });
 test('automatización: recordatorios idempotentes, liberación a 30 min solo tras envío real, asignación equilibrada', () => {
