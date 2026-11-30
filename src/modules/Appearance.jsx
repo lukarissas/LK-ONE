@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react';
+import './appearance.css';
+
+const options = {
+  mode: ['Modo', { dark: 'Oscuro', light: 'Claro' }],
+  theme: ['Tema', { graphite: 'Graphite · LUKARIS', emerald: 'Esmeralda', ocean: 'Azul océano', violet: 'Violeta', rose: 'Rosa', slate: 'Pizarra', amber: 'Ámbar', indigo: 'Índigo' }],
+  font: ['Tipografía', { inter: 'Inter', system: 'Sistema', serif: 'Serif', mono: 'Monoespaciada' }],
+  scale: ['Escala', { compact: 'Compacta', normal: 'Normal', large: 'Grande' }],
+  radius: ['Bordes', { normal: 'Normal', soft: 'Suaves', large: 'Redondeados' }],
+};
+const defaults = { mode: 'dark', theme: 'graphite', font: 'inter', scale: 'normal', radius: 'soft' };
+const themes = {
+  graphite: ['#b8a0ff','#211a35','#08090d','#5d409d','#eee8fc'],
+  emerald: ['#7cd6bd','#19352e','#122b2a','#165d52','#e6f3ef'],
+  ocean: ['#8ec6ff','#182e48','#142b45','#245b9b','#e8f1fb'],
+  violet: ['#d0adff','#322444','#2b2040','#6941a5','#f0eafb'],
+  rose: ['#ffa9cd','#3e2332','#442332','#ad496d','#faeaf0'],
+  slate: ['#bacbe2','#293547','#202936','#475569','#edf0f4'],
+  amber: ['#ffd090','#422d19','#3b2410','#9a400a','#fdf1e1'],
+  indigo: ['#b9b5ff','#2f2b51','#1e1b4b','#4338ca','#ecebfb'],
+};
+const fonts = { inter: 'Inter, system-ui, sans-serif', system: 'system-ui, sans-serif', serif: 'Georgia, serif', mono: 'ui-monospace, monospace' };
+
+export function useAppearance(userId) {
+  const key = userId ? 'lk-one-appearance:' + userId : null;
+  const [saved, setSaved] = useState(null);
+  const appearance = key && saved?.key === key ? saved.value : defaults;
+
+  useEffect(() => {
+    if (!key) return;
+    let input;
+    try { input = JSON.parse(localStorage.getItem(key)); } catch { input = null; }
+    const value = { ...defaults };
+    for (const [field, [, choices]] of Object.entries(options)) {
+      if (Object.hasOwn(choices, input?.[field])) value[field] = input[field];
+    }
+    setSaved({ key, value });
+  }, [key]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    const [accent, soft, side, lightAccent, lightSoft] = themes[appearance.theme];
+    root.dataset.radius = appearance.radius;
+    body.dataset.lkAppearance = appearance.mode;
+    body.classList.toggle('dark-mode', appearance.mode === 'dark');
+    body.style.setProperty('--brand', appearance.mode === 'light' ? lightAccent : accent);
+    body.style.setProperty('--soft', appearance.mode === 'light' ? lightSoft : soft);
+    body.style.setProperty('--side-bg', side);
+    body.style.fontFamily = fonts[appearance.font];
+    body.style.fontSize = { compact: '14px', normal: '15px', large: '17px' }[appearance.scale];
+  }, [appearance]);
+
+  return [appearance, value => {
+    setSaved({ key, value });
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch { return false; }
+  }];
+}
+
+export default function Appearance({ value, save }) {
+  const [storageError, setStorageError] = useState(false);
+  return <section>
+    <h2>Apariencia</h2>
+    <p>Los cambios se aplican al instante y se guardan para tu cuenta en este navegador.</p>
+    {Object.entries(options).map(([field, [label, choices]]) => <label key={field}>
+      {label}
+      <select value={value[field]} onChange={event => setStorageError(!save({ ...value, [field]: event.target.value }))}>
+        {Object.entries(choices).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </label>)}
+    <button className="btn" onClick={() => setStorageError(!save(defaults))}>Restablecer apariencia</button>
+    {storageError && <p role="alert">El navegador aplicó los cambios, pero no pudo guardarlos.</p>}
+  </section>;
+}
