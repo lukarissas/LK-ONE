@@ -21,8 +21,8 @@ const themes = {
 };
 const fonts = { inter: 'Inter, system-ui, sans-serif', system: 'system-ui, sans-serif', serif: 'Georgia, serif', mono: 'ui-monospace, monospace' };
 
-export function useAppearance(userId) {
-  const key = userId ? 'lk-one-appearance:' + userId : null;
+export function useAppearance(userId, client, org) {
+  const key = userId ? 'lk-one-appearance:' + userId + ':' + (org || '') : null;
   const [saved, setSaved] = useState(null);
   const appearance = key && saved?.key === key ? saved.value : defaults;
 
@@ -35,7 +35,15 @@ export function useAppearance(userId) {
       if (Object.hasOwn(choices, input?.[field])) value[field] = input[field];
     }
     setSaved({ key, value });
-  }, [key]);
+    let live=true;
+    if(client && org) client.from('lk_user_preferences').select('appearance').match({organization_id:org,user_id:userId}).maybeSingle().then(({data,error})=>{
+      if(!live||error||!data)return;
+      const remote={...defaults};
+      for(const [field,[,choices]] of Object.entries(options)) if(Object.hasOwn(choices,data.appearance?.[field])) remote[field]=data.appearance[field];
+      setSaved({key,value:remote});
+    });
+    return()=>{live=false};
+  }, [key,client,org,userId]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -51,10 +59,14 @@ export function useAppearance(userId) {
     body.style.fontSize = { compact: '14px', normal: '15px', large: '17px' }[appearance.scale];
   }, [appearance]);
 
-  return [appearance, value => {
+  return [appearance, async value => {
     setSaved({ key, value });
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-    catch { return false; }
+    try {
+      if(!client||!org||!userId)return false;
+      const {error}=await client.from('lk_user_preferences').upsert({organization_id:org,user_id:userId,appearance:value},{onConflict:'organization_id,user_id'});
+      if(error)return false;
+      localStorage.setItem(key,JSON.stringify(value));return true;
+    } catch { return false; }
   }];
 }
 
@@ -62,14 +74,14 @@ export default function Appearance({ value, save }) {
   const [storageError, setStorageError] = useState(false);
   return <section>
     <h2>Personalización</h2>
-    <p>Los cambios se aplican al instante y se guardan para tu cuenta en este navegador.</p>
+    <p>Los cambios se aplican al instante y se guardan para tu cuenta en Supabase para tu cuenta y empresa.</p>
     {Object.entries(options).map(([field, [label, choices]]) => <label key={field}>
       {label}
-      <select value={value[field]} onChange={event => setStorageError(!save({ ...value, [field]: event.target.value }))}>
+      <select value={value[field]} onChange={async event => setStorageError(!await save({ ...value, [field]: event.target.value }))}>
         {Object.entries(choices).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label>)}
-    <button className="btn" onClick={() => setStorageError(!save(defaults))}>Restablecer personalización</button>
-    {storageError && <p role="alert">El navegador aplicó los cambios, pero no pudo guardarlos.</p>}
+    <button className="btn" onClick={async () => setStorageError(!await save(defaults))}>Restablecer personalización</button>
+    {storageError && <p role="alert">Se aplicaron los cambios, pero no se pudo confirmar su guardado.</p>}
   </section>;
 }
