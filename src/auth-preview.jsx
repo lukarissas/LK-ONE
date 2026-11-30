@@ -59,7 +59,7 @@ function App(){
  const [email,E]=useState(''),[password,P]=useState(''),[message,M]=useState(''),[session,S]=useState(null),[ready,R]=useState(false),[members,B]=useState([]),[org,O]=useState(''),[busy,U]=useState(false),[verified,V]=useState(null),[page,Q]=useState(''),[rows,D]=useState(null),[error,F]=useState('');
  useEffect(()=>{if(!client){R(true);return}let live=true;const {data}=client.auth.onAuthStateChange((event,s)=>{if(live){if(event==='PASSWORD_RECOVERY')setPasswordMode('recovery');S(s);R(true)}});return()=>{live=false;data.subscription.unsubscribe()}},[]);
  useEffect(()=>{let live=true;V(null);B([]);O('');Q('');D(null);if(!session)return; (async()=>{try{const {data:u,error:e}=await client.auth.getUser();if(e||!u.user||u.user.id!==session.user.id)throw new Error('Sesión no validada');const {data,error}=await client.from('organization_members').select('organization_id,role,active,organizations(name)').eq('user_id',u.user.id).eq('active',true);if(error)throw error;if(live){const valid=(data||[]).filter(m=>m.organizations?.name&&['owner','admin','professional','reception'].includes(m.role));B(valid);O(valid[0]?.organization_id||'');V(session.access_token)}}catch(e){if(live)M(e.message)}})();return()=>{live=false}},[session]);
- const [appearance,saveAppearance]=useAppearance(session?.user.id);
+ const [appearance,saveAppearance]=useAppearance(session?.user.id,client,org);
  const member=verified===session?.access_token?members.find(m=>m.organization_id===org):null;
  const admin=member&&['owner','admin'].includes(member.role);
  const reception=member?.role==='reception';
