@@ -355,16 +355,34 @@ function PointOfSale({ data, busy, insert, rpc }) {
           rpc('lk_transfer_pos_table', { p_order: order.id, p_table: value.destination })}>
           <Choice label="Mesa de destino" name="destination" options={tables} placeholder="Seleccionar mesa libre" required />
         </RecordForm>}
-        {order.status === 'Lista' && <RecordForm label="Cobrar y cerrar" busy={busy} onSave={value => rpc('lk_checkout_pos', {
-          p_order: order.id, p_method: value.method, p_session: value.method === 'Efectivo' ? value.session || null : null,
-        })}>
-          <Choice label="Método" name="method" options={paymentMethods} />
-          <Choice label="Caja para efectivo" name="session" options={cash} placeholder="Seleccionar caja" />
-        </RecordForm>}
+        {order.status === 'Lista' && <PosPayment order={order.id} total={total} cash={cash} busy={busy} rpc={rpc} />}
         <button disabled={busy} onClick={() => {
           if (window.confirm('¿Cancelar esta cuenta?')) advance('Cancelada');
         }}>Cancelar cuenta</button>
       </article>;
     })}</div>
   </div>;
+}
+
+function PosPayment({ order, total, cash, busy, rpc }) {
+  const [mixed, setMixed] = useState(false);
+  return <RecordForm label="Cobrar y cerrar" busy={busy} onSave={value => {
+    const first = { method: value.method, session: value.method === 'Efectivo' ? value.session || null : null };
+    if (!mixed) return rpc('lk_checkout_pos', { p_order: order, p_method: first.method, p_session: first.session });
+    const amount = Number(value.amount);
+    const remaining = (Math.round(total * 100) - Math.round(amount * 100)) / 100;
+    return rpc('lk_checkout_pos_split', { p_order: order, p_payments: [
+      { ...first, amount },
+      { amount: remaining, method: value.secondMethod, session: value.secondMethod === 'Efectivo' ? value.secondSession || null : null },
+    ] });
+  }}>
+    <label><input type="checkbox" checked={mixed} onChange={event => setMixed(event.target.checked)} /> Usar dos métodos de pago</label>
+    <Choice label="Método" name="method" options={paymentMethods} />
+    <Choice label="Caja para efectivo" name="session" options={cash} placeholder="Seleccionar caja" />
+    {mixed && <>
+      <Amount label="Importe del primer pago" name="amount" minimum="0.01" />
+      <Choice label="Método para el saldo" name="secondMethod" options={paymentMethods} />
+      <Choice label="Caja para el saldo en efectivo" name="secondSession" options={cash} placeholder="Seleccionar caja" />
+    </>}
+  </RecordForm>;
 }
