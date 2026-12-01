@@ -54,7 +54,7 @@ export default function SalesReport({ client, org }) {
       return <article key={row.currency}>
         <strong>{row.currency} · {row.sales_count} ventas</strong>
         <p>Vendido: {money(row.gross)}</p><p>Cobrado: {money(row.collected)}</p>
-        <p>Por cobrar: {money(row.outstanding)}</p>
+        <p>Por cobrar: {money(row.outstanding)}</p><div className="lk-finance-bars" aria-label="Comparación de importes">{[["Vendido",row.gross],["Cobrado",row.collected],["Por cobrar",row.outstanding]].map(([label,value])=><div key={label}><div className="lk-dash-row"><span>{label}</span><strong>{money(value)}</strong></div><div className="lk-finance-track"><i style={{width:(Math.max(0,Number(value))/Math.max(1,Number(row.gross),Number(row.collected),Number(row.outstanding))*100)+"%"}}/></div></div>)}</div>
       </article>;
     })}</div>
   </section>;
