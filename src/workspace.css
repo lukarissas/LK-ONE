@@ -180,3 +180,5 @@ body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;
 .lk-dash-bars>div{flex:1;min-width:0;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;height:100%;gap:5px}
 .lk-dash-bars i{display:block;width:80%;background:var(--brand);border-radius:5px 5px 0 0}
 .lk-dash-bars small{font-size:10px;color:var(--muted)}
+
+.lk-distribution{display:grid;grid-template-columns:minmax(100px,140px) minmax(0,1fr);align-items:center;gap:14px}.lk-distribution svg{width:100%;height:auto}.lk-distribution .lk-dash-row{font-size:12px;flex-wrap:wrap}.lk-chart-key{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.lk-finance-track{height:9px;border-radius:8px;background:var(--line);overflow:hidden}.lk-finance-track i{display:block;height:100%;background:var(--brand);border-radius:8px}.lk-finance-bars{margin-top:12px}@media(max-width:480px){.lk-distribution{grid-template-columns:1fr}.lk-distribution svg{max-width:150px;margin:auto}}
