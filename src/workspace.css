@@ -132,27 +132,6 @@
   box-shadow: var(--shadow);
 }
 
-@media (max-width: 600px) {
-  .lk-sidebar .lk-mobile-menu {
-    display: block;
-    position: absolute;
-    right: 12px;
-    top: 12px;
-  }
-
-  .lk-sidebar .nav:not(.is-open) {
-    display: none;
-  }
-
-  .lk-shell .lk-module {
-    padding: 12px;
-  }
-
-  .lk-shell .top .bizname {
-    max-width: min(210px, 55vw);
-  }
-}
-
 /* Theme-aware controls, loaded after legacy styles. */
 body[data-lk-appearance="dark"] {--bg:#08090b;--card:#111216;--surface:#191b20;--ink:#f2f3f5;--muted:#a8adb6;--line:#303239;}
 body[data-lk-appearance] .lk-shell :is(.main,.pos-workspace){background:var(--bg);color:var(--ink)}
@@ -184,3 +163,95 @@ body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;
 .lk-distribution{display:grid;grid-template-columns:minmax(100px,140px) minmax(0,1fr);align-items:center;gap:14px}.lk-distribution svg{width:100%;height:auto}.lk-distribution .lk-dash-row{font-size:12px;flex-wrap:wrap}.lk-chart-key{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.lk-finance-track{height:9px;border-radius:8px;background:var(--line);overflow:hidden}.lk-finance-track i{display:block;height:100%;background:var(--brand);border-radius:8px}.lk-finance-bars{margin-top:12px}@media(max-width:480px){.lk-distribution{grid-template-columns:1fr}.lk-distribution svg{max-width:150px;margin:auto}}
 
 .lk-settings-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 16px}.lk-settings-group{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--card);padding:0 14px}.lk-settings-group>summary{cursor:pointer;list-style:none;position:relative;padding:14px 28px 14px 0}.lk-settings-group>summary::-webkit-details-marker{display:none}.lk-settings-group>summary:after{content:'+';position:absolute;right:0;top:14px;color:var(--brand);font-size:20px}.lk-settings-group[open]>summary:after{content:'−'}.lk-settings-group>summary small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.lk-settings-group[open]>summary{border-bottom:1px solid var(--line)}.lk-settings-group[open]{padding-bottom:14px}.lk-company-settings>button{margin-top:12px}
+
+/* Shared layout for the signed-in React workspace. */
+.lk-workspace .lk-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+.lk-workspace-brand, .lk-workspace .lk-brand-home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lk-workspace .lk-brand-home {
+  min-height: 44px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.lk-workspace-brand img { object-fit: contain; }
+.lk-workspace .lk-sidebar .nav { margin-block: 16px; }
+.lk-workspace-context { display: grid; min-width: 0; }
+.lk-workspace .crumb { font-weight: 650; color: var(--ink); }
+.lk-workspace .bizname { max-width: none; font-size: .82rem; color: var(--muted); }
+.lk-workspace .lk-profile summary { display: flex; align-items: center; min-height: 44px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.lk-workspace .lk-profile-body button { margin: 4px 4px 0 0; }
+.lk-workspace .lk-table { max-width: 100%; overscroll-behavior-inline: contain; }
+.lk-workspace .lk-module, .lk-workspace .lk-dash-panel { overflow-wrap: anywhere; }
+.lk-workspace :is(button, summary, a, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .lk-workspace { display: block; }
+  .lk-workspace .lk-sidebar {
+    width: 100%;
+    height: auto;
+    padding: 8px 14px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    z-index: 5;
+  }
+  .lk-workspace-brand { justify-content: space-between; }
+  .lk-workspace .lk-mobile-menu {
+    display: block;
+    min-height: 44px;
+    padding: 6px 10px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .lk-workspace .lk-sidebar .nav:not(.is-open) { display: none; }
+  .lk-workspace .lk-sidebar .nav.is-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    max-height: 55dvh;
+    overflow-y: auto;
+    margin-block: 8px;
+  }
+  .lk-workspace .lk-sidebar .nav button {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    font-size: .875rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .lk-workspace .sidefoot { display: none; }
+  .lk-workspace .top {
+    min-height: 60px;
+    padding: 8px 14px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .lk-workspace .topright { width: auto; flex: 0 0 auto; }
+  .lk-workspace .content { padding: 14px 12px 28px; }
+  .lk-workspace .lk-module, .lk-workspace .lk-dash-panel { padding: 12px; }
+  .lk-workspace .lk-dash-row { flex-wrap: wrap; }
+  .lk-workspace .lk-premium-dashboard .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lk-workspace .metric-card { min-width: 0; padding: 12px; }
+  .lk-workspace .metric-card strong { font-size: clamp(16px, 5vw, 24px); }
+  .lk-workspace :is(.lk-module, .lk-profile, .lk-premium-dashboard) button { min-height: 44px; }
+  .lk-workspace .lk-module :is(input, select, textarea):not([type="checkbox"], [type="radio"]) { min-height: 44px; font-size: 16px; }
+}

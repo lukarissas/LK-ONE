@@ -69,6 +69,15 @@ function App(){
  const reception=member?.role==='reception';
  const canOperate=admin||reception;
  const mod=modules.find(m=>m[0]===page);
+ const availableModules = member
+   ? modules.filter(([id]) => admin || id === 'organization_settings' || (reception && ['customers', 'appointments'].includes(id)))
+   : [];
+
+ function navigateWorkspace(target) {
+   Q(target);
+   setMenuOpen(false);
+   window.scrollTo({ top: 0, behavior: 'instant' });
+ }
  useEffect(()=>{D(null);F('');if(!admin||page!=='organization_settings')return;let live=true;client.from(mod[0]).select('currency,locale,timezone').eq('organization_id',org).limit(50).then(({data,error})=>{if(live){if(error)F(error.message);else D(data||[])}});return()=>{live=false}},[org,page,admin,verified]);
  async function run(fn){if(!client){M(configError);return}U(true);M('');try{const {error}=await fn();if(error)throw error;P('')}catch(e){M(e.message)}finally{U(false)}}
  if(passwordMode || recoveryLink) return <PasswordAccess
@@ -96,7 +105,29 @@ function App(){
     <p className="lk-muted">Administración ingresa con correo. Recepción y profesionales ingresan con PIN.</p>
     <p className="lk-auth-status" role="status">{message||configError}</p>
   </section>
-</PremiumLogin>:<div className="shell"><aside className="side lk-sidebar"><h1 className="lk-brand"><button type="button" className="logo lk-brand-home" aria-label="LK ONE: volver al resumen" onClick={()=>{Q('');setMenuOpen(false);window.scrollTo(0,0)}}><img src="/lk-logo.svg" alt="" width="40" height="40" style={{borderRadius:"22.4%",objectFit:"contain",verticalAlign:"middle",border:0,outline:"none",boxShadow:"none",background:"transparent",flexShrink:0,display:"inline-block"}}/> LK ONE</button></h1><div className="tag">Una plataforma para negocios de todo tipo</div>{member&&<button className="lk-mobile-menu" aria-expanded={menuOpen} aria-controls="lk-navigation" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?"Cerrar menú":"☰ Módulos"}</button>}{member&&<nav id="lk-navigation" className={menuOpen?"nav is-open":"nav"} aria-label="Módulos"><span className="navlabel">Gestión</span><button aria-current={!page?'page':undefined} onClick={()=>{Q('');setMenuOpen(false)}}>⌂ Resumen</button>{modules.filter(([id])=>admin||id==='organization_settings'||(reception&&['customers','appointments'].includes(id))).map(([id,label,icon])=><button key={id} aria-current={page===id?'page':undefined} onClick={()=>{Q(id);setMenuOpen(false)}}><span aria-hidden="true">{icon} </span>{label}</button>)}</nav>}<div className="sidefoot">Versión 1.17.1</div></aside><main className="main"><header className="top"><div className="crumb">LK ONE / {mod?.[1]||(member?.role==='professional'?'Mi agenda':'Resumen')}</div><div className="topright"><span className="bizname">{member?.organizations.name||'Validando empresa'}</span><details className="lk-profile"><summary>Mi cuenta</summary><div className="lk-profile-body"><small>{session.user.email} · {member?roles[member.role]:''}</small>{member&&<label>Empresa<select value={org} onChange={e=>{Q('');D(null);O(e.target.value)}}>{members.map(m=><option key={m.organization_id} value={m.organization_id}>{m.organizations.name}</option>)}</select></label>}{admin&&<button type="button" disabled={busy} onClick={()=>setPasswordMode('change')}>Cambiar contraseña</button>}<button disabled={busy} onClick={()=>run(()=>client.auth.signOut({scope:'local'}))}>Cerrar sesión</button></div></details></div></header><div className="content">{!member?<p>{verified===session.access_token?'Esta cuenta no tiene acceso a la empresa o su PIN ya no es válido':'Validando permisos…'}</p>:<section className={page||!admin?"card lk-module":undefined}>{admin&&page==='messages'&&<WhatsAppMessages key={org} client={client} org={org}/>} {page!=='organization_settings'&&member.role==='professional'&&<PersonalAgenda key={org} client={client} org={org}/>}{reception&&!page&&<section><h2>Recepción</h2><p>Gestiona clientes y citas de tus sucursales asignadas.</p><button onClick={()=>Q('appointments')}>Abrir agenda</button><button onClick={()=>Q('customers')}>Abrir CRM</button></section>}{admin&&!page&&<Dashboard key={org} client={client} org={org} onNavigate={target=>{if(target==='sales'){setCommercialTab('sales');Q('commercial')}else Q(target)}}/>}{canOperate&&page==='appointments'&&<Appointments key={org} client={client} org={org}/>}{admin&&page==='workforce'&&<Workforce key={org} client={client} org={org}/>}{canOperate&&page==='customers'&&<Customers key={org} client={client} org={org} writeEnabled={true}/>}{admin&&['services','employees'].includes(page)&&<Catalog key={org+page} client={client} org={org} kind={page}/>}{admin&&operationPages.includes(page)&&<Operations key={org+page} client={client} org={org} kind={page}/>}{admin&&page==='analytics'&&<Analytics key={org} client={client} org={org}/>}{admin&&page==='reports'&&<SalesReport key={org} client={client} org={org}/>}{admin&&page==='commercial'&&<section><h2>Comercial</h2><div className="inline-actions" role="group" aria-label="Opciones comerciales">
+</PremiumLogin>:<div className="shell lk-workspace">
+  <aside className="side lk-sidebar">
+    <div className="lk-workspace-brand">
+      <button type="button" className="logo lk-brand-home" aria-label="LK ONE: volver al resumen" onClick={() => navigateWorkspace('')}>
+        <img src="/lk-logo.svg" alt="" width="40" height="40" /> LK ONE
+      </button>
+      {member && <button type="button" className="lk-mobile-menu" aria-expanded={menuOpen} aria-controls="lk-navigation" onClick={() => setMenuOpen(open => !open)}>
+        {menuOpen ? 'Cerrar módulos' : 'Ver módulos'}
+      </button>}
+    </div>
+    {member && <nav id="lk-navigation" className={menuOpen ? 'nav is-open' : 'nav'} aria-label="Módulos">
+      <button aria-current={!page ? 'page' : undefined} onClick={() => navigateWorkspace('')}>⌂ Resumen</button>
+      {availableModules.map(([id,label,icon]) => <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => navigateWorkspace(id)}><span aria-hidden="true">{icon} </span>{label}</button>)}
+    </nav>}
+    <div className="sidefoot">Versión 1.17.1</div>
+  </aside>
+  <main className="main">
+    <header className="top">
+      <div className="lk-workspace-context">
+        <div className="crumb">{mod?.[1] || (member?.role === 'professional' ? 'Mi agenda' : 'Resumen')}</div>
+        <span className="bizname">{member?.organizations.name || 'Validando empresa'}</span>
+      </div>
+      <div className="topright"><details className="lk-profile"><summary>Mi cuenta</summary><div className="lk-profile-body"><small>{session.user.email} · {member?roles[member.role]:''}</small>{member&&<label>Empresa<select value={org} onChange={e=>{Q('');D(null);O(e.target.value)}}>{members.map(m=><option key={m.organization_id} value={m.organization_id}>{m.organizations.name}</option>)}</select></label>}{admin&&<button type="button" disabled={busy} onClick={()=>setPasswordMode('change')}>Cambiar contraseña</button>}<button disabled={busy} onClick={()=>run(()=>client.auth.signOut({scope:'local'}))}>Cerrar sesión</button></div></details></div></header><div className="content">{!member?<p>{verified===session.access_token?'Esta cuenta no tiene acceso a la empresa o su PIN ya no es válido':'Validando permisos…'}</p>:<section className={page||!admin?"card lk-module":undefined}>{admin&&page==='messages'&&<WhatsAppMessages key={org} client={client} org={org}/>} {page!=='organization_settings'&&member.role==='professional'&&<PersonalAgenda key={org} client={client} org={org}/>}{reception&&!page&&<section><h2>Recepción</h2><p>Gestiona clientes y citas de tus sucursales asignadas.</p><button onClick={()=>navigateWorkspace('appointments')}>Abrir agenda</button><button onClick={()=>navigateWorkspace('customers')}>Abrir CRM</button></section>}{admin&&!page&&<Dashboard key={org} client={client} org={org} onNavigate={target=>{if(target==='sales'){setCommercialTab('sales');navigateWorkspace('commercial')}else navigateWorkspace(target)}}/>}{canOperate&&page==='appointments'&&<Appointments key={org} client={client} org={org}/>}{admin&&page==='workforce'&&<Workforce key={org} client={client} org={org}/>}{canOperate&&page==='customers'&&<Customers key={org} client={client} org={org} writeEnabled={true}/>}{admin&&['services','employees'].includes(page)&&<Catalog key={org+page} client={client} org={org} kind={page}/>}{admin&&operationPages.includes(page)&&<Operations key={org+page} client={client} org={org} kind={page}/>}{admin&&page==='analytics'&&<Analytics key={org} client={client} org={org}/>}{admin&&page==='reports'&&<SalesReport key={org} client={client} org={org}/>}{admin&&page==='commercial'&&<section><h2>Comercial</h2><div className="inline-actions" role="group" aria-label="Opciones comerciales">
  {['quotes','sales'].map(id=><button key={id} className="btn" aria-pressed={commercialTab===id} onClick={()=>setCommercialTab(id)}>{id==='quotes'?'Cotizaciones':'Ventas y pagos'}</button>)}
  </div><Operations key={org+commercialTab} client={client} org={org} kind={commercialTab}/></section>}
  {admin&&page==='automations'&&<Automations key={org+session.user.id} client={client} org={org} userId={session.user.id}/>}
