@@ -80,8 +80,8 @@ function App(){
  </div><Operations key={org+commercialTab} client={client} org={org} kind={commercialTab}/></section>}
  {admin&&page==='automations'&&<Automations key={org+session.user.id} client={client} org={org} userId={session.user.id}/>}
  {page==='organization_settings'&&<section><h2>Configuración</h2>
- {admin&&<><section className="lk-panel"><CompanyProfile key={org} client={client} org={org} name={member.organizations.name}/></section><section className="lk-panel"><AccessManagement key={org} client={client} org={org} isOwner={member.role==='owner'} openEmployees={()=>Q('employees')}/></section></>}
- <div className="lk-panel"><Appearance value={appearance} save={saveAppearance}/></div>
+ {admin&&<><section className="lk-panel"><CompanyProfile key={org} client={client} org={org} name={member.organizations.name}/></section><details className="lk-panel lk-settings-group"><summary><strong>Usuarios y permisos</strong><small>Administración de accesos</small></summary><AccessManagement key={org} client={client} org={org} isOwner={member.role==='owner'} openEmployees={()=>Q('employees')}/></details></>}
+ <details className="lk-panel lk-settings-group"><summary><strong>Personalización</strong><small>Colores, tipografía y apariencia</small></summary><Appearance value={appearance} save={saveAppearance}/></details>
  </section>}</section>}</div></main></div>}<p className="lk-auth-status" role="status">{message||configError}</p></div>
 }
 createRoot(document.getElementById('root')).render(<App/>);
