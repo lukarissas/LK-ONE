@@ -10,7 +10,7 @@ const options = {
 };
 const defaults = { mode: 'dark', theme: 'graphite', font: 'inter', scale: 'normal', radius: 'soft' };
 const themes = {
-  graphite: ['#b8a0ff','#211a35','#08090d','#5d409d','#eee8fc'],
+  graphite: ['#d5dbe3','#25282d','#08090d','#394452','#e8ebef'],
   emerald: ['#7cd6bd','#19352e','#122b2a','#165d52','#e6f3ef'],
   ocean: ['#8ec6ff','#182e48','#142b45','#245b9b','#e8f1fb'],
   violet: ['#d0adff','#322444','#2b2040','#6941a5','#f0eafb'],
@@ -55,6 +55,10 @@ export function useAppearance(userId, client, org) {
     body.style.setProperty('--brand', appearance.mode === 'light' ? lightAccent : accent);
     body.style.setProperty('--soft', appearance.mode === 'light' ? lightSoft : soft);
     body.style.setProperty('--side-bg', side);
+    const active=appearance.mode==='light'?lightAccent:accent;
+    const rgb=active.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+    const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+    body.style.setProperty('--on-brand',luminance>.179?'#000':'#fff');
     body.style.fontFamily = fonts[appearance.font];
     body.style.fontSize = { compact: '14px', normal: '15px', large: '17px' }[appearance.scale];
   }, [appearance]);
