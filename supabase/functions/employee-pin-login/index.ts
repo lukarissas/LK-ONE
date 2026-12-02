@@ -1,29 +1,35 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const staging = 'https://svyszbhdrvtgwvljmyhk.supabase.co';
-const originPattern = /^https:\/\/(?:[a-f0-9]{8}\.)?lk-one-staging-v2\.pages\.dev$/;
+const production = 'https://uedkvnmxkmyoarknrvxf.supabase.co';
+const stagingOrigin = /^https:\/\/(?:[a-f0-9]{8}\.)?lk-one-staging-v2\.pages\.dev$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const auth = { persistSession: false, autoRefreshToken: false };
 
+function acceptsOrigin(url: string | undefined, origin: string) {
+  return (url === staging && stagingOrigin.test(origin))
+    || (url === production && origin === 'https://app.lukaris.one');
+}
+
 Deno.serve(async (request) => {
   const origin = request.headers.get('origin') ?? '';
+  const url = Deno.env.get('SUPABASE_URL');
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': originPattern.test(origin) ? origin : 'null',
+    'Access-Control-Allow-Origin': acceptsOrigin(url, origin) ? origin : 'null',
     'Access-Control-Allow-Headers': 'content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   };
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers });
-  if (!originPattern.test(origin)) return reply(403, { error: 'Acceso no permitido' });
+  if (!acceptsOrigin(url, origin)) return reply(403, { error: 'Acceso no permitido' });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return reply(405, { error: 'Método no permitido' });
 
-  const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  if (url !== staging || !serviceKey || !anonKey) return reply(503, { error: 'Acceso PIN no disponible' });
+  if (!url || !serviceKey || !anonKey) return reply(503, { error: 'Acceso PIN no disponible' });
 
   const denied = () => reply(401, { error: 'Identificador o PIN inválido, vencido o bloqueado' });
   try {

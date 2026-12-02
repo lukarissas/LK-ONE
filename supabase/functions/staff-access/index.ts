@@ -1,13 +1,20 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const staging = 'https://svyszbhdrvtgwvljmyhk.supabase.co';
-const allowed = /^https:\/\/(?:[a-f0-9]{8}\.)?lk-one-staging-v2\.pages\.dev$/;
+const production = 'https://uedkvnmxkmyoarknrvxf.supabase.co';
+const stagingOrigin = /^https:\/\/(?:[a-f0-9]{8}\.)?lk-one-staging-v2\.pages\.dev$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const auth = { persistSession: false, autoRefreshToken: false };
 
+function acceptsOrigin(url: string | undefined, origin: string) {
+  return (url === staging && stagingOrigin.test(origin))
+    || (url === production && origin === 'https://app.lukaris.one');
+}
+
 Deno.serve(async request => {
   const origin = request.headers.get('Origin') ?? '';
-  if (!allowed.test(origin)) return new Response(null, { status: 403 });
+  const url = Deno.env.get('SUPABASE_URL');
+  if (!acceptsOrigin(url, origin)) return new Response(null, { status: 403 });
   const headers = {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -20,11 +27,10 @@ Deno.serve(async request => {
   if (request.method !== 'POST') return reply(405, { error: 'Método no permitido' });
 
   const authHeader = request.headers.get('Authorization') ?? '';
-  const url = Deno.env.get('SUPABASE_URL');
   const publicKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!authHeader.startsWith('Bearer ')) return reply(401, { error: 'Inicia sesión para continuar' });
-  if (url !== staging || !publicKey || !serviceKey) return reply(503, { error: 'Servicio no disponible' });
+  if (!url || !publicKey || !serviceKey) return reply(503, { error: 'Servicio no disponible' });
 
   try {
     const caller = createClient(url, publicKey, { auth, global: { headers: { Authorization: authHeader } } });
