@@ -21,17 +21,14 @@ import '../styles.css';
 import './workspace.css';
 import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
-const envUrl=import.meta.env.VITE_SUPABASE_URL?.trim();
-const envKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-// Public browser configuration for staging only. Never use a secret/service-role key here.
-const url=envUrl;
-const key=envKey;
-const missing=[!url?.trim()&&'VITE_SUPABASE_URL',!key?.trim()&&'VITE_SUPABASE_PUBLISHABLE_KEY'].filter(Boolean);
-let client=null, configError='';
-if(missing.length) configError='Faltan variables de compilación: '+missing.join(', ');
-else if(!key.startsWith('sb_publishable_')) configError='Se requiere una clave pública sb_publishable_.';
-else {try {if(new URL(url).origin!=='https://svyszbhdrvtgwvljmyhk.supabase.co'||new URL(url).pathname!=='/') throw new Error(); client=createClient(url.trim(),key.trim(),{auth:{flowType:'pkce'}});}catch{configError='Configuración inválida: este entorno solo admite LK-ONE-STAGING.';}}
+import { validateSupabaseEnvironment } from './supabase-environment.js';
 
+const mode = import.meta.env.MODE;
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const configError = validateSupabaseEnvironment(mode, url, key);
+const client = configError ? null : createClient(url, key, { auth: { flowType: 'pkce' } });
+const employeePinEnabled = mode !== 'lk-production';
 
 const modules=[
  ['pos_orders','LK POS','◈'],
@@ -59,7 +56,7 @@ function App(){
  const [commercialTab,setCommercialTab]=useState('quotes');
  const [menuOpen,setMenuOpen]=useState(false);
  const [employee]=useState(()=>getEmployeeFromLink(window.location.hash));
- const [loginMode,setLoginMode]=useState(()=>employee?'pin':'email');
+ const [loginMode,setLoginMode]=useState(()=>employeePinEnabled&&employee?'pin':'email');
  const [email,E]=useState(''),[password,P]=useState(''),[message,M]=useState(''),[session,S]=useState(null),[ready,R]=useState(false),[members,B]=useState([]),[org,O]=useState(''),[busy,U]=useState(false),[verified,V]=useState(null),[page,Q]=useState(''),[rows,D]=useState(null),[error,F]=useState('');
  useEffect(()=>{if(!client){R(true);return}let live=true;const {data}=client.auth.onAuthStateChange((event,s)=>{if(live){if(event==='PASSWORD_RECOVERY')setPasswordMode('recovery');S(s);R(true)}});return()=>{live=false;data.subscription.unsubscribe()}},[]);
  useEffect(()=>{let live=true;V(null);B([]);O('');Q('');D(null);if(!session)return; (async()=>{try{const {data:u,error:e}=await client.auth.getUser();if(e||!u.user||u.user.id!==session.user.id)throw new Error('Sesión no validada');const {data,error}=await client.from('organization_members').select('organization_id,role,active,organizations(name)').eq('user_id',u.user.id).eq('active',true);if(error)throw error;if(live){const valid=(data||[]).filter(m=>m.organizations?.name&&['owner','admin','professional','reception'].includes(m.role));B(valid);O(valid[0]?.organization_id||'');V(session.access_token)}}catch(e){if(live)M(e.message)}})();return()=>{live=false}},[session]);
@@ -93,7 +90,7 @@ function App(){
     <h1 id="lk-login-heading">Iniciar sesión</h1>
     <div className="login-tabs" role="group" aria-label="Método de ingreso">
       <button type="button" className={'btn '+(loginMode==='email'?'primary':'')} disabled={busy} aria-pressed={loginMode==='email'} onClick={()=>{setLoginMode('email');M('')}}>Correo</button>
-      <button type="button" className={'btn '+(loginMode==='pin'?'primary':'')} disabled={busy} aria-pressed={loginMode==='pin'} onClick={()=>{P('');setLoginMode('pin');M('')}}>PIN de empleado</button>
+      {employeePinEnabled && <button type="button" className={'btn '+(loginMode==='pin'?'primary':'')} disabled={busy} aria-pressed={loginMode==='pin'} onClick={()=>{P('');setLoginMode('pin');M('')}}>PIN de empleado</button>}
     </div>
     {loginMode==='pin' ? <EmployeePinLogin employee={employee} url={url} client={client} busy={busy} run={run}/> :
       <form onSubmit={e=>{e.preventDefault();run(()=>client.auth.signInWithPassword({email,password}))}}>
@@ -102,7 +99,7 @@ function App(){
         <button className="btn primary" disabled={busy||!client}>Iniciar sesión</button>
         <button type="button" disabled={busy||!client} onClick={()=>setPasswordMode('request')}>Olvidé mi contraseña</button>
       </form>}
-    <p className="lk-muted">Administración ingresa con correo. Recepción y profesionales ingresan con PIN.</p>
+    <p className="lk-muted">{employeePinEnabled ? "Administración ingresa con correo. Recepción y profesionales ingresan con PIN." : "Ingresa con tu correo y contraseña."}</p>
     <p className="lk-auth-status" role="status">{message||configError}</p>
   </section>
 </PremiumLogin>:<div className="shell lk-workspace">
