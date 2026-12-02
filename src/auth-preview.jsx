@@ -1,4 +1,5 @@
 import PremiumLogin from './modules/PremiumLogin';
+import { selectPortalDestination } from './portal-destination.mjs';
 import ProductAccess from './modules/ProductAccess.jsx';
 import CompanyProfile from './modules/CompanyProfile';
 import WhatsAppMessages from './modules/WhatsAppMessages';
@@ -70,13 +71,9 @@ function App(){
    let initialPage = '';
    if (portalEntry && valid.length) {
      const { data: licenses, error: accessError } = await client.rpc('list_product_access');
-     const eligible = (licenses ?? []).filter(license => license.can_open &&
-       valid.some(m => m.organization_id === license.organization_id));
-     if (!accessError && eligible.length === 1 && eligible[0].product === 'one') {
-       destination = eligible[0].organization_id;
-     } else {
-       initialPage = 'product-access';
-     }
+     const selected = selectPortalDestination(valid, licenses, accessError);
+     destination = selected.organizationId;
+     initialPage = selected.page;
    }
    if (live) {
      B(valid);
