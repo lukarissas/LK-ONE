@@ -56,14 +56,34 @@ const labels={currency:'Moneda',locale:'Idioma',timezone:'Zona horaria'};
 const roles={owner:'Propietario',admin:'Administrador',reception:'Recepción',professional:'Profesional',cashier:'Cajero',warehouse:'Inventario',auditor:'Auditor'};
 function App(){
  const [passwordMode,setPasswordMode]=useState('');
- const recoveryLink=new URLSearchParams(window.location.search).get('recuperar')==='1';
+ const query = new URLSearchParams(window.location.search);
+ const recoveryLink = query.get('recuperar') === '1';
+ const portalEntry = query.get('portal') === '1';
  const [commercialTab,setCommercialTab]=useState('quotes');
  const [menuOpen,setMenuOpen]=useState(false);
  const [employee]=useState(()=>getEmployeeFromLink(window.location.hash));
  const [loginMode,setLoginMode]=useState(()=>employee?'pin':'email');
  const [email,E]=useState(''),[password,P]=useState(''),[message,M]=useState(''),[session,S]=useState(null),[ready,R]=useState(false),[members,B]=useState([]),[org,O]=useState(''),[busy,U]=useState(false),[verified,V]=useState(null),[page,Q]=useState(''),[rows,D]=useState(null),[error,F]=useState('');
  useEffect(()=>{if(!client){R(true);return}let live=true;const {data}=client.auth.onAuthStateChange((event,s)=>{if(live){if(event==='PASSWORD_RECOVERY')setPasswordMode('recovery');S(s);R(true)}});return()=>{live=false;data.subscription.unsubscribe()}},[]);
- useEffect(()=>{let live=true;V(null);B([]);O('');Q('');D(null);if(!session)return; (async()=>{try{const {data:u,error:e}=await client.auth.getUser();if(e||!u.user||u.user.id!==session.user.id)throw new Error('Sesión no validada');const {data,error}=await client.from('organization_members').select('organization_id,role,active,organizations(name)').eq('user_id',u.user.id).eq('active',true);if(error)throw error;if(live){const valid=(data||[]).filter(m=>m.organizations?.name&&['owner','admin','professional','reception'].includes(m.role));B(valid);O(valid[0]?.organization_id||'');V(session.access_token)}}catch(e){if(live)M(e.message)}})();return()=>{live=false}},[session]);
+ useEffect(()=>{let live=true;V(null);B([]);O('');Q('');D(null);if(!session)return; (async()=>{try{const {data:u,error:e}=await client.auth.getUser();if(e||!u.user||u.user.id!==session.user.id)throw new Error('Sesión no validada');const {data,error}=await client.from('organization_members').select('organization_id,role,active,organizations(name)').eq('user_id',u.user.id).eq('active',true);if(error)throw error;const valid = (data ?? []).filter(m => m.organizations?.name && ['owner','admin','professional','reception'].includes(m.role));
+   let destination = valid[0]?.organization_id ?? '';
+   let initialPage = '';
+   if (portalEntry && valid.length) {
+     const { data: licenses, error: accessError } = await client.rpc('list_product_access');
+     const eligible = (licenses ?? []).filter(license => license.can_open &&
+       valid.some(m => m.organization_id === license.organization_id));
+     if (!accessError && eligible.length === 1 && eligible[0].product === 'one') {
+       destination = eligible[0].organization_id;
+     } else {
+       initialPage = 'product-access';
+     }
+   }
+   if (live) {
+     B(valid);
+     O(destination);
+     Q(initialPage);
+     V(session.access_token);
+   }}catch(e){if(live)M(e.message)}})();return()=>{live=false}},[session,portalEntry]);
  const [appearance,saveAppearance]=useAppearance(session?.user.id,client,org);
  const member=verified===session?.access_token?members.find(m=>m.organization_id===org):null;
  const admin=member&&['owner','admin'].includes(member.role);
@@ -87,6 +107,21 @@ function App(){
      setPasswordMode('');
      if(recoveryLink) window.location.replace(window.location.pathname);
    }} />;
+ if (portalEntry && member && page === 'product-access') return (
+   <div className="lk-shell">
+     <PremiumLogin>
+       <section className="loginbox lk-login">
+         <label>Empresa<select value={org} onChange={event => O(event.target.value)}>
+           {members.map(m => <option key={m.organization_id} value={m.organization_id}>{m.organizations.name}</option>)}
+         </select></label>
+         <ProductAccess key={org+session.user.id} client={client} organizationId={org}
+           organizationName={member.organizations.name} onOpenWorkspace={() => navigateWorkspace('')}/>
+         <button type="button" disabled={busy} onClick={() => run(() => client.auth.signOut({scope:'local'}))}>Cerrar sesión</button>
+         {message && <p role="alert">{message}</p>}
+       </section>
+     </PremiumLogin>
+   </div>
+ );
  return <div className="lk-shell">
  {!ready?<p>Validando sesión…</p>:!session?<PremiumLogin>
   <section className="loginbox lk-login" aria-labelledby="lk-login-heading">
