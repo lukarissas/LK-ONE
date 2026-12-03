@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const staging = 'https://svyszbhdrvtgwvljmyhk.supabase.co';
+const productOrigin = 'https://one.lukaris.one';
 const originPattern = /^https:\/\/(?:[a-f0-9]{8}\.)?lk-one-staging-v2\.pages\.dev$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const auth = { persistSession: false, autoRefreshToken: false };
@@ -10,13 +11,13 @@ Deno.serve(async (request) => {
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': originPattern.test(origin) ? origin : 'null',
+    'Access-Control-Allow-Origin': (origin === productOrigin || originPattern.test(origin)) ? origin : 'null',
     'Access-Control-Allow-Headers': 'content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   };
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers });
-  if (!originPattern.test(origin)) return reply(403, { error: 'Acceso no permitido' });
+  if (!(origin === productOrigin || originPattern.test(origin))) return reply(403, { error: 'Acceso no permitido' });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return reply(405, { error: 'Método no permitido' });
 

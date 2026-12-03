@@ -1,13 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const staging = 'https://svyszbhdrvtgwvljmyhk.supabase.co';
+const productOrigin = 'https://one.lukaris.one';
 const allowed = /^https:\/\/(?:[a-f0-9]{8}\.)?lk-one-staging-v2\.pages\.dev$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const auth = { persistSession: false, autoRefreshToken: false };
 
 Deno.serve(async request => {
   const origin = request.headers.get('Origin') ?? '';
-  if (!allowed.test(origin)) return new Response(null, { status: 403 });
+  if (!(origin === productOrigin || allowed.test(origin))) return new Response(null, { status: 403 });
   const headers = {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
