@@ -57,6 +57,8 @@ function App(){
  const query = new URLSearchParams(window.location.search);
  const recoveryLink = query.get('recuperar') === '1';
  const portalEntry = query.get('portal') === '1';
+ const requestedProduct = query.get('producto');
+ const showApplications = query.get('vista') === 'aplicaciones';
  const [commercialTab,setCommercialTab]=useState('quotes');
  const [menuOpen,setMenuOpen]=useState(false);
  const [commercialNames,setCommercialNames]=useState({});
@@ -78,7 +80,8 @@ function App(){
    let initialPage = '';
    if (portalEntry && valid.length) {
      const { data: licenses, error: accessError } = await client.rpc('list_product_access');
-     const selected = selectPortalDestination(valid, licenses, accessError);
+     const selected = selectPortalDestination(valid, licenses, accessError, { requestedProduct, showApplications: showApplications || recoveryLink });
+     if (live && selected.path) { window.location.replace(selected.path); return; }
      destination = selected.organizationId;
      initialPage = selected.page;
    }
@@ -87,7 +90,7 @@ function App(){
      O(destination);
      Q(initialPage);
      V(session.access_token);
-   }}catch(e){if(live)M(e.message)}})();return()=>{live=false}},[session,portalEntry]);
+   }}catch(e){if(live)M(e.message)}})();return()=>{live=false}},[session,portalEntry,requestedProduct,showApplications,recoveryLink]);
  const [appearance,saveAppearance]=useAppearance(session?.user.id,client,org);
  const member=verified===session?.access_token?members.find(m=>m.organization_id===org):null;
  const displayName = membership => commercialNames[membership.organization_id] || membership.organizations.name;

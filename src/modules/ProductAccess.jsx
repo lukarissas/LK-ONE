@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { loyaltyPath } from '../portal-destination.mjs';
 
 const products = {
   one: 'LK ONE',
@@ -41,7 +42,10 @@ export default function ProductAccess({ client, organizationId, organizationName
             {license.can_open && license.product === 'one' && (
               <button type="button" onClick={onOpenWorkspace}>Abrir LK ONE</button>
             )}
-            {license.can_open && license.product !== 'one' && <p>Acceso desde el portal pendiente.</p>}
+            {license.can_open && license.product === 'loyalty' && (
+              <p><a href={loyaltyPath}>Abrir LK LOYALTY</a></p>
+            )}
+            {license.can_open && !['one', 'loyalty'].includes(license.product) && <p>Acceso desde el portal pendiente.</p>}
           </li>
         ))}
       </ul>}
