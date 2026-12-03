@@ -8,7 +8,7 @@ const auth = { persistSession: false, autoRefreshToken: false };
 
 function acceptsOrigin(url: string | undefined, origin: string) {
   return (url === staging && stagingOrigin.test(origin))
-    || (url === production && origin === 'https://app.lukaris.one');
+    || (url === production && (origin === 'https://app.lukaris.one' || origin === 'https://one.lukaris.one'));
 }
 
 Deno.serve(async (request) => {
