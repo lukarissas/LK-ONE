@@ -1,0 +1,2 @@
+grant update(status) on public.appointments to authenticated;
+create policy lk_update_appointment_status on public.appointments for update to authenticated using (lk_private.has_role(organization_id,array['owner','admin']::text[]) and status in ('pending','confirmed')) with check (lk_private.has_role(organization_id,array['owner','admin']::text[]) and status in ('confirmed','completed','cancelled'));

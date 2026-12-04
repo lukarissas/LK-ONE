@@ -1,0 +1,34 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const members = [{ organization_id: 'alpha' }, { organization_id: 'beta' }];
+const one = { organization_id: 'beta', product: 'one', can_open: true };
+const portal = { organizationId: 'alpha', page: 'product-access' };
+
+test('opens the authorized company for a single LK ONE license', async () => {
+  const { selectPortalDestination } = await import('../src/portal-destination.mjs');
+  assert.deepEqual(selectPortalDestination(members, [one]), { organizationId: 'beta', page: '' });
+});
+
+test('uses the portal for zero, multiple, unavailable or unsupported licenses', async () => {
+  const { selectPortalDestination } = await import('../src/portal-destination.mjs');
+  for (const licenses of [[], [one, { ...one, product: 'pos' }],
+    [{ ...one, can_open: false }], [{ ...one, product: 'order' }],
+    [{ ...one, organization_id: 'foreign' }]]) {
+    const organizationId = licenses.find(license => license.can_open && members.some(member => member.organization_id === license.organization_id))?.organization_id ?? portal.organizationId;
+    assert.deepEqual(selectPortalDestination(members, licenses), { ...portal, organizationId });
+  }
+  assert.deepEqual(selectPortalDestination(members, [one], new Error('unavailable')), portal);
+});
+
+test('opens Loyalty for a single license or an authorized product request', async () => {
+  const { selectPortalDestination } = await import('../src/portal-destination.mjs');
+  const loyalty = { ...one, product: 'loyalty' };
+  const destination = { organizationId: 'beta', page: 'product-access', path: '/loyalty/' };
+  assert.deepEqual(selectPortalDestination(members, [loyalty]), destination);
+  assert.deepEqual(selectPortalDestination(members, [one, loyalty], null, { requestedProduct: 'loyalty' }), destination);
+  assert.deepEqual(selectPortalDestination(members, [one], null, { requestedProduct: 'loyalty' }),
+    { organizationId: 'beta', page: 'product-access' });
+  assert.deepEqual(selectPortalDestination(members, [loyalty], null, { showApplications: true }),
+    { organizationId: 'beta', page: 'product-access' });
+});

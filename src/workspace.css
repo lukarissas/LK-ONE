@@ -1,0 +1,318 @@
+/* React adapters for workspaces and controls added after LK ONE 1.16. */
+.lk-sidebar .lk-brand {
+  margin: 0;
+}
+
+.lk-brand-home {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.lk-brand-home:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}
+
+.lk-sidebar .nav button[aria-current="page"] {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--brand);
+  color: var(--ink);
+}
+
+.lk-mobile-menu {
+  display: none;
+}
+
+.lk-login {
+  margin: 8vh auto 16px;
+  width: min(440px, calc(100% - 24px));
+}
+
+.lk-auth-status {
+  margin: 14px auto;
+  max-width: 440px;
+  padding: 0 12px;
+}
+
+.lk-auth-status:empty {
+  display: none;
+}
+
+.lk-muted {
+  color: var(--muted);
+}
+
+.lk-login label,
+.lk-module label,
+.lk-profile label {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+}
+
+.lk-shell label :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 12px;
+}
+
+.lk-shell :is(.lk-module, .lk-login, .lk-profile) button:not(.btn) {
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.lk-shell button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.lk-module fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.lk-panel {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.lk-cards,
+.lk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
+.lk-cards article {
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+
+.lk-cards article button {
+  display: block;
+  margin-top: 8px;
+}
+
+.lk-table {
+  overflow: auto;
+}
+
+.lk-profile {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.lk-profile summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.lk-profile-body {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(320px, 80vw);
+  padding: 16px;
+  z-index: 4;
+  overflow-wrap: anywhere;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+/* Theme-aware controls, loaded after legacy styles. */
+body[data-lk-appearance="dark"] {--bg:#08090b;--card:#111216;--surface:#191b20;--ink:#f2f3f5;--muted:#a8adb6;--line:#303239;}
+body[data-lk-appearance] .lk-shell :is(.main,.pos-workspace){background:var(--bg);color:var(--ink)}
+body[data-lk-appearance] .lk-shell :is(.top,.card,.stat,.metric-card,.dashboard-card,.loginbox,.modal,.pos-home-tile,.kcard,.kcol){background:var(--card);color:var(--ink);border-color:var(--line)}
+body[data-lk-appearance] .lk-shell :is(.btn,.chip){background:var(--surface);color:var(--ink);border-color:var(--line)}
+body[data-lk-appearance] .lk-shell :is(.btn.primary,.chip.on,button[aria-pressed="true"]:not(.danger)){background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+body[data-lk-appearance] .lk-shell :is(.btn,.chip,.pos-home-tile,.metric-card):hover{border-color:var(--brand)}
+body[data-lk-appearance] .lk-shell .btn.danger{color:#d64545;border-color:#d64545}
+body[data-lk-appearance] .lk-shell .btn.danger.solid{background:#b42318;color:#fff}
+body[data-lk-appearance] .lk-shell :is(.eyebrow,.item-meta>span){color:var(--brand)}
+body[data-lk-appearance] .lk-shell :is(.welcome-strip,.pos-welcome-copy,.item-photo-placeholder){background:var(--soft);color:var(--ink);border-color:var(--line)}
+body[data-lk-appearance] .lk-shell .item-btn{background:var(--card)!important;color:var(--ink);border-color:var(--line)!important}
+body[data-lk-appearance] .lk-shell .item-btn:hover{background:var(--soft)!important;border-color:var(--brand)!important}
+body[data-lk-appearance] .lk-shell .item-meta b{color:var(--ink)}
+body[data-lk-appearance] .lk-shell :is(input,select,textarea){background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important;accent-color:var(--brand)}
+body[data-lk-appearance] .lk-sidebar .nav button:hover{background:#ffffff16;color:#fff}
+body[data-lk-appearance] .lk-sidebar .nav button[aria-current="page"]{background:var(--soft);color:var(--ink);box-shadow:inset 3px 0 var(--brand)}
+body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;border:0}
+.lk-premium-dashboard .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.lk-dash-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:16px}
+.lk-dash-panel{padding:20px;border:1px solid var(--line);background:var(--card);border-radius:18px;min-width:0}
+.lk-dash-panel h3{margin:0 0 12px}
+.lk-dash-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lk-dash-bars{display:flex;align-items:flex-end;gap:5px;height:160px}
+.lk-dash-bars>div{flex:1;min-width:0;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;height:100%;gap:5px}
+.lk-dash-bars i{display:block;width:80%;background:var(--brand);border-radius:5px 5px 0 0}
+.lk-dash-bars small{font-size:10px;color:var(--muted)}
+
+.lk-distribution{display:grid;grid-template-columns:minmax(100px,140px) minmax(0,1fr);align-items:center;gap:14px}.lk-distribution svg{width:100%;height:auto}.lk-distribution .lk-dash-row{font-size:12px;flex-wrap:wrap}.lk-chart-key{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.lk-finance-track{height:9px;border-radius:8px;background:var(--line);overflow:hidden}.lk-finance-track i{display:block;height:100%;background:var(--brand);border-radius:8px}.lk-finance-bars{margin-top:12px}@media(max-width:480px){.lk-distribution{grid-template-columns:1fr}.lk-distribution svg{max-width:150px;margin:auto}}
+
+.lk-settings-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 16px}.lk-settings-group{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--card);padding:0 14px}.lk-settings-group>summary{cursor:pointer;list-style:none;position:relative;padding:14px 28px 14px 0}.lk-settings-group>summary::-webkit-details-marker{display:none}.lk-settings-group>summary:after{content:'+';position:absolute;right:0;top:14px;color:var(--brand);font-size:20px}.lk-settings-group[open]>summary:after{content:'−'}.lk-settings-group>summary small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.lk-settings-group[open]>summary{border-bottom:1px solid var(--line)}.lk-settings-group[open]{padding-bottom:14px}.lk-company-settings>button{margin-top:12px}
+
+/* Shared layout for the signed-in React workspace. */
+.lk-workspace .lk-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+.lk-workspace-brand, .lk-workspace .lk-brand-home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lk-workspace .lk-brand-home {
+  min-height: 44px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.lk-workspace-brand img { object-fit: contain; }
+.lk-workspace .lk-sidebar .nav { margin-block: 16px; }
+.lk-workspace-context { display: grid; min-width: 0; }
+.lk-workspace .crumb { font-weight: 650; color: var(--ink); }
+.lk-workspace .bizname { max-width: none; font-size: .82rem; color: var(--muted); }
+.lk-workspace .lk-profile summary { display: flex; align-items: center; min-height: 44px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.lk-workspace .lk-profile-body button { margin: 4px 4px 0 0; }
+.lk-workspace .lk-table { max-width: 100%; overscroll-behavior-inline: contain; }
+.lk-workspace .lk-module, .lk-workspace .lk-dash-panel { overflow-wrap: anywhere; }
+.lk-workspace :is(button, summary, a, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .lk-workspace { display: block; }
+  .lk-workspace .lk-sidebar {
+    width: 100%;
+    height: auto;
+    padding: 8px 14px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    z-index: 5;
+  }
+  .lk-workspace-brand { justify-content: space-between; }
+  .lk-workspace .lk-mobile-menu {
+    display: block;
+    min-height: 44px;
+    padding: 6px 10px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .lk-workspace .lk-sidebar .nav:not(.is-open) { display: none; }
+  .lk-workspace .lk-sidebar .nav.is-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    max-height: 55dvh;
+    overflow-y: auto;
+    margin-block: 8px;
+  }
+  .lk-workspace .lk-sidebar .nav button {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    font-size: .875rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .lk-workspace .sidefoot { display: none; }
+  .lk-workspace .top {
+    min-height: 60px;
+    padding: 8px 14px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .lk-workspace .topright { width: auto; flex: 0 0 auto; }
+  .lk-workspace .content { padding: 14px 12px 28px; }
+  .lk-workspace .lk-module, .lk-workspace .lk-dash-panel { padding: 12px; }
+  .lk-workspace .lk-dash-row { flex-wrap: wrap; }
+  .lk-workspace .lk-premium-dashboard .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lk-workspace .metric-card { min-width: 0; padding: 12px; }
+  .lk-workspace .metric-card strong { font-size: clamp(16px, 5vw, 24px); }
+  .lk-workspace :is(.lk-module, .lk-profile, .lk-premium-dashboard) button { min-height: 44px; }
+  .lk-workspace .lk-module :is(input, select, textarea):not([type="checkbox"], [type="radio"]) { min-height: 44px; font-size: 16px; }
+}
+
+
+/* Shared application controls use the active Lukaris theme. */
+.lk-product-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.lk-product-item {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.lk-product-status { color: var(--muted); font-size: .875em; }
+.lk-shell .lk-product-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  margin: 4px 0 0;
+  text-align: center;
+  text-decoration: none;
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.lk-shell :is(.btn, .lk-product-action, select):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.lk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lk-skeleton { padding: 14px 0; }
+.lk-skeleton-content > i { width: min(45%, 220px); height: 15px; margin-bottom: 14px; }
+.lk-skeleton-content > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px; }
+.lk-skeleton-content article { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.lk-skeleton-content i {
+  display: block;
+  border-radius: 999px;
+  background: var(--soft);
+  animation: lk-skeleton-pulse 1.45s ease-in-out infinite alternate;
+}
+.lk-skeleton-content article i { width: 70%; height: 12px; }
+.lk-skeleton-content article i + i { width: 44%; margin-top: 12px; height: 20px; }
+@keyframes lk-skeleton-pulse { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lk-skeleton-content i { animation: none; } }
