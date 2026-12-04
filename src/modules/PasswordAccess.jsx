@@ -1,3 +1,4 @@
+import LoadingSkeleton from './LoadingSkeleton';
 import { useState } from 'react';
 
 export default function PasswordAccess({ client, mode, email, loading, onClose }) {
@@ -60,7 +61,7 @@ export default function PasswordAccess({ client, mode, email, loading, onClose }
     <section className="loginbox lk-login">
       <h2>{request ? 'Recuperar contraseña' : 'Cambiar contraseña'}</h2>
       {mode === 'invalid'
-        ? <p>{loading ? 'Validando enlace…' : 'El enlace no es válido en este navegador o ya venció. Solicita uno nuevo.'}</p>
+        ? (loading ? <LoadingSkeleton label="Validando enlace" /> : <p>El enlace no es válido en este navegador o ya venció. Solicita uno nuevo.</p>)
         : !sent && <form onSubmit={submit}>
           {request ? <label>Correo<input name="email" type="email" autoComplete="email" defaultValue={email} required /></label> : <>
             {change && <label>Contraseña actual<input name="current" type="password" autoComplete="current-password" required /></label>}

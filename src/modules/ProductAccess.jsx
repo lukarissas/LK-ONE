@@ -1,3 +1,4 @@
+import LoadingSkeleton from './LoadingSkeleton';
 import { useEffect, useState } from 'react';
 import { loyaltyPath } from '../portal-destination.mjs';
 
@@ -30,7 +31,7 @@ export default function ProductAccess({ client, organizationId, organizationName
     <section className="lk-product-access" aria-labelledby="product-access-heading">
       <h2 id="product-access-heading">Mis aplicaciones</h2>
       <p className="lk-muted">{organizationName}</p>
-      {!result && <p role="status">Consultando licencias…</p>}
+      {!result && <LoadingSkeleton label="Consultando licencias" />}
       {result?.error && <p role="alert">No se pudieron consultar las licencias. Intenta de nuevo más tarde.</p>}
       {result && !result.error && !licenses.length && <p>No hay licencias asignadas a tu rol en esta empresa.</p>}
       {licenses.length > 0 && <ul className="lk-product-list">
