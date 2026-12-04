@@ -255,3 +255,40 @@ body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;
   .lk-workspace :is(.lk-module, .lk-profile, .lk-premium-dashboard) button { min-height: 44px; }
   .lk-workspace .lk-module :is(input, select, textarea):not([type="checkbox"], [type="radio"]) { min-height: 44px; font-size: 16px; }
 }
+
+
+/* Shared application controls use the active Lukaris theme. */
+.lk-product-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.lk-product-item {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.lk-product-status { color: var(--muted); font-size: .875em; }
+.lk-shell .lk-product-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  margin: 4px 0 0;
+  text-align: center;
+  text-decoration: none;
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.lk-shell :is(.btn, .lk-product-action, select):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}

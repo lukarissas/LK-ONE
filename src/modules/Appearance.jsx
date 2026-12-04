@@ -61,7 +61,20 @@ export function useAppearance(userId, client, org) {
     body.style.setProperty('--on-brand',luminance>.179?'#000':'#fff');
     body.style.fontFamily = fonts[appearance.font];
     body.style.fontSize = { compact: '14px', normal: '15px', large: '17px' }[appearance.scale];
-  }, [appearance]);
+    if (userId && org) {
+      try {
+        sessionStorage.setItem('lk-ecosystem-theme:' + userId, JSON.stringify({
+          mode: appearance.mode,
+          radius: appearance.radius,
+          '--brand': active,
+          '--on-brand': body.style.getPropertyValue('--on-brand'),
+          '--soft': body.style.getPropertyValue('--soft'),
+          font: body.style.fontFamily,
+          scale: body.style.fontSize,
+        }));
+      } catch { /* Appearance remains active if session storage is disabled. */ }
+    }
+  }, [appearance, userId, org]);
 
   return [appearance, async value => {
     setSaved({ key, value });
