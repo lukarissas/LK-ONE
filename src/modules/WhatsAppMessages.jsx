@@ -1,3 +1,4 @@
+import LoadingSkeleton from './LoadingSkeleton';
 import { useEffect, useState } from 'react';
 
 export default function WhatsAppMessages({ client, org, templates = false }) {
@@ -61,6 +62,7 @@ export default function WhatsAppMessages({ client, org, templates = false }) {
     : null;
 
   return <section>
+    {loading && !error && <LoadingSkeleton label="Consultando destinatarios" />}
     <h2>{templates ? 'Automatizaciones' : 'Mensajes WhatsApp'}</h2>
     {templates && <label>Plantilla<select defaultValue="" onChange={event => {
       if (event.target.value) setMessage(event.target.value);

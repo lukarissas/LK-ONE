@@ -1,3 +1,4 @@
+import LoadingSkeleton from './LoadingSkeleton';
 import { useEffect, useState } from 'react';
 
 export default function SalesReport({ client, org }) {
@@ -47,7 +48,7 @@ export default function SalesReport({ client, org }) {
       <button className="btn primary">Consultar</button>
     </fieldset></form>
     {error && <p role="alert">{error}</p>}
-    {busy && <p role="status">Consultando…</p>}
+    {busy && <LoadingSkeleton label="Consultando ventas" />}
     {result?.length === 0 && <p>Sin ventas en este período.</p>}
     <div className="lk-cards">{result?.map(row => {
       const money = amount => new Intl.NumberFormat(undefined, { style: 'currency', currency: row.currency }).format(amount);

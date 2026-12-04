@@ -1,3 +1,4 @@
+import LoadingSkeleton from './LoadingSkeleton';
 import { useEffect, useState } from 'react';
 
 const stations = ['Cocina', 'Bebidas', 'Postres', 'Barra'];
@@ -159,7 +160,7 @@ export default function Operations({ client, org, kind }) {
     {error && <p role="alert">{error}</p>}
     {refreshError && <p role="alert">No se pudieron actualizar los registros: {refreshError}</p>}
     {notice && <p role="status">{notice}</p>}
-    {!data ? <p>{branch ? (refreshError ? 'Registros no disponibles.' : 'Consultando registros…') : 'Selecciona una sucursal.'}</p>
+    {!data ? (branch && !refreshError ? <LoadingSkeleton label="Consultando registros" /> : <p>{branch ? 'Registros no disponibles.' : 'Selecciona una sucursal.'}</p>)
       : <div key={branch}>
         {kind === 'inventory_levels' && <Inventory data={data} busy={busy} insert={insert} rpc={rpc} changeStation={(id, station) => run(() =>
           client.from('products').update({ station }).match({ id, organization_id: org, branch_id: branch }).select('id').single())} />}
