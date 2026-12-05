@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import OrderLocations from './OrderLocations.jsx';
 
 const statuses = ['Nuevo', 'Preparando', 'Listo', 'Entregado'];
 const names = { order: 'LK ORDER', commerce: 'LK COMMERCE' };
@@ -44,8 +45,8 @@ function Frame({ title, children, staff }) {
   </main>;
 }
 
-function Ticket({ ticket, currency }) {
-  return <article className="lk-order-card">
+function Ticket({ ticket, currency, nested }) {
+  return <article className={nested ? 'lk-order-ticket' : 'lk-order-card'}>
     <strong>{ticket.merchant} · {statuses[ticket.status]}</strong>
     {ticket.location && <p>{ticket.location}</p>}
     {ticket.lines?.map((line, index) => <p key={index}>{line.quantity} × {line.name}</p>)}
@@ -117,20 +118,6 @@ export function PublicOrder({ client, location }) {
   </Frame>;
 }
 
-function MenuLink({ location, product }) {
-  const link = new URL('/' + product + '/?pedido=' + location.id, window.location.origin).href;
-  const [image, setImage] = useState('');
-  useEffect(() => {
-    let live = true;
-    import('qrcode').then(({ default: qr }) => qr.toDataURL(link, { width: 300, margin: 4 })).then(value => { if (live) setImage(value); }).catch(() => {});
-    return () => { live = false; };
-  }, [link]);
-  return <details><summary>QR del menú</summary>
-    {image && <img src={image} alt={'QR de ' + location.name} width="180" height="180" />}
-    <a href={link} target="_blank" rel="noreferrer">Abrir menú de {location.name}</a>
-  </details>;
-}
-
 function PilotWorkspace({ client, store, product }) {
   const workspace = useQuery(client, 'workspace', { p_store: store.id }, 4000);
   const [tab, setTab] = useState('pedidos');
@@ -139,6 +126,7 @@ function PilotWorkspace({ client, store, product }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [merchant, setMerchant] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
   const data = workspace.data;
 
   async function change(name, args, done) {
@@ -153,23 +141,38 @@ function PilotWorkspace({ client, store, product }) {
   }
 
   if (!data) return <p role="status">{workspace.error ?? (data === null ? 'Acceso no disponible.' : 'Cargando tienda…')}</p>;
+  const order = product === 'order';
+  const onTickets = ['pedidos', 'cocina', 'caja'].includes(tab);
+  const ticketList = data.tickets.filter(ticket => (!merchant || ticket.merchant === merchant) &&
+    (!locationFilter || ticket.location_id === locationFilter) &&
+    (tab !== 'cocina' || ticket.status < 3) && (tab !== 'caja' || !ticket.paid));
+  const sections = order
+    ? [['pedidos', 'Pedidos'], ['cocina', 'Preparación'], ['caja', 'Caja'], ['mesas', 'Mesas y QR'], ['catálogo', 'Catálogo']]
+    : [['pedidos', 'Pedidos'], ['caja', 'Caja'], ['catálogo', 'Catálogo'], ['enlaces', 'Enlaces']];
   return <>
     <h2>{store.name}</h2>
-    <nav aria-label="Operación" className="inline-actions">
-      {['pedidos', 'catálogo', product === 'order' ? 'mesas' : 'enlaces'].map(option =>
-        <button type="button" key={option} aria-pressed={tab === option} onClick={() => { setTab(option); setMessage(''); }}>{option}</button>)}
+    <nav aria-label="Operación" className="lk-order-tabs">
+      {sections.map(([key, label]) =>
+        <button type="button" key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setMessage(''); }}>{label}</button>)}
     </nav>
     <p role="status">{message || workspace.error}</p>
-    {tab === 'pedidos' && <>
-      <label>Filtrar por local <select value={merchant} onChange={event => setMerchant(event.target.value)}>
-        <option value="">Todos</option>{[...new Set(data.tickets.map(ticket => ticket.merchant))].sort().map(name => <option key={name}>{name}</option>)}
-      </select></label>
-      {!data.tickets.length && <p>Aún no hay pedidos. Abre un menú para enviar el primero.</p>}
-      <div className="lk-order-grid">{data.tickets.filter(ticket => !merchant || merchant === ticket.merchant).map(ticket =>
+    {onTickets && <>
+      <div className="lk-order-filters">
+        <label>Local <select value={merchant} onChange={event => setMerchant(event.target.value)}>
+          <option value="">Todos los locales</option>{[...new Set(data.tickets.map(ticket => ticket.merchant))].sort().map(name => <option key={name}>{name}</option>)}
+        </select></label>
+        {order && <label>Mesa <select value={locationFilter} onChange={event => setLocationFilter(event.target.value)}>
+          <option value="">Todas las mesas</option>{data.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
+        </select></label>}
+      </div>
+      {!ticketList.length && <p>No hay pedidos para esta vista.</p>}
+      <div className="lk-order-grid">{ticketList.map(ticket =>
         <section key={ticket.id} className="lk-order-card">
-          <Ticket ticket={ticket} currency={store.currency} />
-          {ticket.status < 3 && <button disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: ticket.status + 1, p_pay: false })}>Marcar {statuses[ticket.status + 1].toLowerCase()}</button>}
-          {!ticket.paid && <button disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: null, p_pay: true })}>Registrar pago en caja</button>}
+          <Ticket ticket={ticket} currency={store.currency} nested />
+          <div className="lk-order-actions">
+            {tab !== 'caja' && ticket.status < 3 && <button className="btn primary" disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: ticket.status + 1, p_pay: false })}>Marcar {statuses[ticket.status + 1].toLowerCase()}</button>}
+            {tab === 'caja' && !ticket.paid && <button className="btn primary" disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: null, p_pay: true })}>Registrar pago en caja</button>}
+          </div>
         </section>)}</div>
     </>}
     {tab === 'catálogo' && <>
@@ -192,18 +195,9 @@ function PilotWorkspace({ client, store, product }) {
         <button disabled={busy} onClick={() => change('item', { p_item: item.id, p_name: item.name, p_merchant: item.merchant, p_cents: item.cents, p_active: !item.active })}>{item.active ? 'Pausar' : 'Activar'}</button>
       </article>)}</div>
     </>}
-    {['mesas', 'enlaces'].includes(tab) && <>
-      <form className="lk-order-form" onSubmit={event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        void change('location', { p_location: null, p_name: new FormData(form).get('name'), p_active: true }, () => form.reset());
-      }}><label>Nombre <input name="name" required maxLength={80} /></label><button disabled={busy}>Crear {product === 'order' ? 'mesa' : 'enlace'}</button></form>
-      <div className="lk-order-grid">{data.locations.map(location => <article className="lk-order-card" key={location.id}>
-        <strong>{location.name}</strong>
-        {location.active && <MenuLink location={location} product={product} />}
-        <button disabled={busy} onClick={() => change('location', { p_location: location.id, p_name: location.name, p_active: !location.active })}>{location.active ? 'Pausar' : 'Activar'}</button>
-      </article>)}</div>
-    </>}
+    {['mesas', 'enlaces'].includes(tab) && <OrderLocations product={product} locations={data.locations}
+      activity={data.location_activity ?? {}} busy={busy} change={change}
+      viewOrders={id => { setLocationFilter(id); setMerchant(''); setTab('pedidos'); }} />}
   </>;
 }
 

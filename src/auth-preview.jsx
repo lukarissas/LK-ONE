@@ -130,19 +130,20 @@ function App(){
    return <OrderPilot client={client} product={page === 'order-pilot' ? 'order' : 'commerce'} />;
  }
  if (portalEntry && member && page === 'product-access') return (
-   <div className="lk-shell">
-     <PremiumLogin>
-       <section className="loginbox lk-login">
-         <label>Empresa<select value={org} onChange={event => O(event.target.value)}>
+   <main className="lk-shell lk-app-portal">
+     <header className="lk-app-portal-header">
+       <strong className="lk-brand-label"><img src="/lk-logo.png" alt="" width="42" height="42" /> Lukaris</strong>
+       <div className="lk-app-portal-controls">
+         {members.length > 1 && <label>Empresa<select value={org} onChange={event => O(event.target.value)}>
            {members.map(m => <option key={m.organization_id} value={m.organization_id}>{displayName(m)}</option>)}
-         </select></label>
-         <ProductAccess key={org+session.user.id} client={client} organizationId={org}
-           organizationName={displayName(member)} onOpenWorkspace={() => navigateWorkspace('')}/>
-         <button type="button" disabled={busy} onClick={() => run(() => client.auth.signOut({scope:'local'}))}>Cerrar sesión</button>
-         {message && <p role="alert">{message}</p>}
-       </section>
-     </PremiumLogin>
-   </div>
+         </select></label>}
+         <button className="btn" type="button" disabled={busy} onClick={() => run(() => client.auth.signOut({scope:'local'}))}>Cerrar sesión</button>
+       </div>
+     </header>
+     <ProductAccess key={org+session.user.id} client={client} organizationId={org}
+       organizationName={displayName(member)} onOpenWorkspace={() => navigateWorkspace('')}/>
+     {message && <p role="alert">{message}</p>}
+   </main>
  );
  return <div className="lk-shell">
  {!ready?<LoadingSkeleton label="Validando sesión" />:!session?<PremiumLogin>
