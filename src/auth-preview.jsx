@@ -1,6 +1,7 @@
 import LoadingSkeleton from './modules/LoadingSkeleton';
 import PremiumLogin from './modules/PremiumLogin';
 import { selectPortalDestination } from './portal-destination.mjs';
+import OrderPilot, { PublicOrder } from './modules/OrderPilot.jsx';
 import ProductAccess from './modules/ProductAccess.jsx';
 import CompanyProfile from './modules/CompanyProfile';
 import WhatsAppMessages from './modules/WhatsAppMessages';
@@ -60,8 +61,9 @@ function App(){
  const [passwordMode,setPasswordMode]=useState('');
  const query = new URLSearchParams(window.location.search);
  const recoveryLink = query.get('recuperar') === '1';
- const portalEntry = query.get('portal') === '1';
- const requestedProduct = query.get('producto');
+ const routeProduct = /^\/(order|commerce|pos)\/?$/.exec(window.location.pathname)?.[1];
+ const portalEntry = query.get('portal') === '1' || Boolean(routeProduct);
+ const requestedProduct = routeProduct || query.get('producto');
  const showApplications = query.get('vista') === 'aplicaciones';
  const [commercialTab,setCommercialTab]=useState('quotes');
  const [menuOpen,setMenuOpen]=useState(false);
@@ -119,6 +121,14 @@ function App(){
      setPasswordMode('');
      if(recoveryLink) window.location.replace(window.location.pathname);
    }} />;
+ if (portalEntry && admin && page === 'pos-pilot') return <main className="lk-order-pilot">
+   <header><h1 className="lk-brand-label"><img src="/lk-logo.png" alt="" width="42" height="42" />LK POS</h1>
+     <a href="/?portal=1&vista=aplicaciones">Mis aplicaciones</a></header>
+   <Operations key={org} client={client} org={org} kind="pos_orders" />
+ </main>;
+ if (portalEntry && member && ['order-pilot', 'commerce-pilot'].includes(page)) {
+   return <OrderPilot client={client} product={page === 'order-pilot' ? 'order' : 'commerce'} />;
+ }
  if (portalEntry && member && page === 'product-access') return (
    <div className="lk-shell">
      <PremiumLogin>
@@ -185,4 +195,7 @@ function App(){
  <details className="lk-panel lk-settings-group"><summary><strong>Personalización</strong><small>Colores, tipografía y apariencia</small></summary><Appearance value={appearance} save={saveAppearance}/></details>
  </section>}</section>}</div></main></div>}{session&&<p className="lk-auth-status" role="status">{message||configError}</p>}</div>
 }
-createRoot(document.getElementById('root')).render(<App/>);
+const publicLocation = new URLSearchParams(window.location.search).get('pedido');
+createRoot(document.getElementById('root')).render(publicLocation
+  ? <PublicOrder client={client} location={publicLocation} />
+  : <App />);
