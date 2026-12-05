@@ -35,7 +35,7 @@ function LocationQR({ location, product }) {
   </section>;
 }
 
-export default function OrderLocations({ locations, activity, product, busy, change, viewOrders }) {
+export default function OrderLocations({ locations, activity, product, busy, change, viewOrders, qrMerchants = [] }) {
   const [selected, setSelected] = useState('');
   const [editing, setEditing] = useState(false);
   const location = locations.find(item => item.id === selected);
@@ -86,6 +86,14 @@ export default function OrderLocations({ locations, activity, product, busy, cha
           })}>{location.active ? order ? 'Pausar mesa' : 'Pausar enlace' : order ? 'Activar mesa' : 'Activar enlace'}</button>
         </div>
       </header>
+      {qrMerchants.length > 0 && <label className="lk-qr-scope">Menú que abre este QR
+        <select value={location.menu_merchant ?? ''} disabled={busy} onChange={event => change('location_scope', {
+          p_location: location.id, p_merchant: event.target.value || null,
+        })}>
+          <option value="">Toda la plazoleta</option>
+          {qrMerchants.map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>}
       {location.active ? <LocationQR key={location.id} location={location} product={product} />
         : <p>Activa esta ubicación para volver a aceptar pedidos con el mismo QR.</p>}
     </article>}
