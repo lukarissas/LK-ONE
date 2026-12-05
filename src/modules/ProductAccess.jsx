@@ -45,7 +45,9 @@ export default function ProductAccess({ client, organizationId, organizationName
             {license.can_open && license.product === 'loyalty' && (
               <a className="btn primary lk-product-action" href={loyaltyPath}>Abrir LK LOYALTY</a>
             )}
-            {license.can_open && !['one', 'loyalty'].includes(license.product) && <p>Acceso desde el portal pendiente.</p>}
+            {license.can_open && ['pos', 'order', 'commerce'].includes(license.product) && (
+              <a className="btn primary lk-product-action" href={'/' + license.product + '/'}>Abrir {products[license.product]}</a>
+            )}
           </li>
         ))}
       </ul>}
