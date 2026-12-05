@@ -35,11 +35,13 @@ function LocationQR({ location, product }) {
   </section>;
 }
 
-export default function OrderLocations({ locations, activity, product, busy, change, viewOrders, qrMerchants = [] }) {
+export default function OrderLocations({ locations, activity, product, mode, busy, change, viewOrders, qrMerchants = [] }) {
   const [selected, setSelected] = useState('');
   const [editing, setEditing] = useState(false);
   const location = locations.find(item => item.id === selected);
   const order = product === 'order';
+  const nightlife = ['bar', 'nightclub'].includes(mode);
+  const locationTitle = nightlife ? 'Mapa de mesas y zonas' : 'Mapa de mesas';
   const ordered = locations.slice().sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
   const status = item => !item.active ? 'Pausada' : activity[item.id] > 0 ? 'Con pedidos abiertos' : 'Disponible';
 
@@ -56,10 +58,10 @@ export default function OrderLocations({ locations, activity, product, busy, cha
 
   return <section className="lk-location-workspace" aria-labelledby="lk-location-title">
     <div className="lk-order-section-heading">
-      <div><h3 id="lk-location-title">{order ? 'Mapa de mesas' : 'Enlaces de la tienda'}</h3>
+      <div><h3 id="lk-location-title">{order ? locationTitle : 'Enlaces de la tienda'}</h3>
         <p className="lk-muted">{order ? 'Selecciona una mesa para ver su QR o sus pedidos.' : 'Selecciona un enlace para compartir el catálogo.'}</p></div>
       <form className="lk-order-form" key={editing ? location?.id : 'create'} onSubmit={save}>
-        <label>{editing ? 'Editar nombre' : order ? 'Nombre de la mesa' : 'Nombre del enlace'}
+        <label>{editing ? 'Editar nombre' : order ? nightlife ? 'Nombre de la mesa o zona' : 'Nombre de la mesa' : 'Nombre del enlace'}
           <input name="name" required maxLength={80} defaultValue={editing ? location?.name : ''} />
         </label>
         <button className="btn primary" disabled={busy}>{editing ? 'Guardar nombre' : order ? 'Crear mesa' : 'Crear enlace'}</button>

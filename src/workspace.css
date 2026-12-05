@@ -414,3 +414,11 @@ body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;
 }
 .lk-cart-bar button { margin: 0; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .lk-menu-shop { transition: none; } }
+
+.lk-menu-hero { border-inline-start: 4px solid var(--order-brand-accent, var(--brand, #a9c5e5)); }
+.lk-menu-hero .lk-menu-welcome { margin-top: 8px; }
+.lk-stock-log { padding-inline-start: 20px; }
+.lk-stock-log li { padding-block: 6px; }
+.lk-stock-log small { display: block; color: var(--muted, #aab0ba); }
+.lk-order-card details { margin-block: 10px; }
+.lk-order-card summary { cursor: pointer; }
