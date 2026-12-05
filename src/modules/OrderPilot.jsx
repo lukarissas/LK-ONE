@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import OrderCustomerMenu, { orderModes } from './OrderCustomerMenu.jsx';
+import { CatalogDetails, OrderBrand, OrderInventory } from './OrderOwnerTools.jsx';
 import OrderLocations from './OrderLocations.jsx';
 
 const statuses = ['Nuevo', 'Preparando', 'Listo', 'Entregado'];
@@ -142,7 +143,11 @@ function PilotWorkspace({ client, store, product }) {
   const pending = useRef(false);
   const [merchant, setMerchant] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [historyPage, setHistoryPage] = useState(0);
   const data = workspace.data;
+  const history = useQuery(client, 'history', tab === 'historial' && data
+    ? { p_store: store.id, p_page: historyPage, p_merchant: merchant || null, p_location: locationFilter || null }
+    : null);
 
   async function change(name, args, done) {
     if (pending.current) return;
@@ -150,7 +155,7 @@ function PilotWorkspace({ client, store, product }) {
     try {
       const result = await call(client, name, { p_store: store.id, ...args });
       if (result !== true) throw Error('No se aplicó el cambio. Recarga el estado e inténtalo de nuevo.');
-      done?.(); workspace.reload();
+      done?.(); setMessage('Cambios guardados.'); workspace.reload();
     } catch (error) { setMessage(error.message); workspace.reload(); }
     finally { pending.current = false; setBusy(false); }
   }
@@ -158,39 +163,65 @@ function PilotWorkspace({ client, store, product }) {
   if (!data) return <p role="status">{workspace.error ?? (data === null ? 'Acceso no disponible.' : 'Cargando tienda…')}</p>;
   const order = product === 'order';
   const merchants = [...new Set(data.items.map(item => item.merchant))].sort();
-  const onTickets = ['pedidos', 'cocina', 'caja'].includes(tab);
-  const ticketList = data.tickets.filter(ticket => (!merchant || ticket.merchant === merchant) &&
+  const onTickets = ['pedidos', 'cocina', 'caja', 'historial'].includes(tab);
+  const ticketSource = tab === 'historial' ? history.data?.tickets ?? [] : data.tickets;
+  const ticketList = ticketSource.filter(ticket => (!merchant || ticket.merchant === merchant) &&
     (!locationFilter || ticket.location_id === locationFilter) &&
     (tab !== 'cocina' || ticket.status < 3) && (tab !== 'caja' || !ticket.paid));
+  const foodCourt = data.mode === 'food_court';
+  const nightlife = ['bar', 'nightclub'].includes(data.mode);
+  const locationLabel = nightlife ? 'Mesa o zona' : 'Mesa';
   const sections = order
-    ? [['pedidos', 'Pedidos'], ['cocina', 'Preparación'], ['caja', 'Caja'], ['mesas', 'Mesas y QR'], ['catálogo', 'Catálogo'], ...(data.can_configure ? [['modo', 'Tipo de negocio']] : [])]
+    ? [['resumen', 'Resumen'], ['pedidos', foodCourt ? 'Pedidos por local' : nightlife ? 'Comandas' : 'Pedidos'],
+      ['cocina', nightlife ? 'Barra y preparación' : 'Preparación'], ['caja', 'Caja'],
+      ['mesas', nightlife ? 'Zonas y QR' : 'Mesas y QR'], ['catálogo', nightlife ? 'Carta' : 'Catálogo'],
+      ...(data.can_configure ? [['inventario', 'Inventario']] : []), ['historial', 'Historial'],
+      ...(data.can_configure ? [['modo', 'Tipo de negocio'], ['marca', 'Personalización']] : [])]
     : [['pedidos', 'Pedidos'], ['caja', 'Caja'], ['catálogo', 'Catálogo'], ['enlaces', 'Enlaces']];
   return <>
-    <h2>{store.name}</h2>
+    <h2>{data.brand?.name || store.name}</h2>
     {order && data.mode && <p className="lk-muted">{orderModes[data.mode]?.label}</p>}
     <nav aria-label="Operación" className="lk-order-tabs">
       {sections.map(([key, label]) =>
-        <button type="button" key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setMessage(''); }}>{label}</button>)}
+        <button type="button" key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setHistoryPage(0); setMessage(''); }}>{label}</button>)}
     </nav>
     <p role="status">{message || workspace.error}</p>
+    {tab === 'resumen' && data.summary && <section aria-label="Resumen del modo activo">
+      <h3>Actividad de {orderModes[data.mode]?.label ?? 'este negocio'}</h3>
+      <div className="lk-order-grid">
+        <article className="lk-order-card"><span>Pedidos recibidos</span><h3>{data.summary.orders}</h3></article>
+        <article className="lk-order-card"><span>Comandas abiertas</span><h3>{data.summary.open}</h3></article>
+        <article className="lk-order-card"><span>Registrado en caja</span><h3>{format(store.currency, data.summary.paid)}</h3></article>
+        <article className="lk-order-card"><span>Pendiente de cobro</span><h3>{format(store.currency, data.summary.due)}</h3></article>
+      </div>
+    </section>}
+    {tab === 'inventario' && data.can_configure && <OrderInventory items={data.items} movements={data.inventory_movements ?? []} busy={busy} change={change} />}
+    {tab === 'marca' && data.can_configure && data.brand && <OrderBrand key={JSON.stringify(data.brand)} brand={data.brand} busy={busy} change={change} />}
     {onTickets && <>
       <div className="lk-order-filters">
-        <label>Local <select value={merchant} onChange={event => setMerchant(event.target.value)}>
-          <option value="">Todos los locales</option>{[...new Set(data.tickets.map(ticket => ticket.merchant))].sort().map(name => <option key={name}>{name}</option>)}
+        <label>Local <select value={merchant} onChange={event => { setMerchant(event.target.value); setHistoryPage(0); }}>
+          <option value="">Todos los locales</option>{[...new Set([...merchants, ...ticketSource.map(ticket => ticket.merchant), ...(merchant ? [merchant] : [])])].sort().map(name => <option key={name}>{name}</option>)}
         </select></label>
-        {order && <label>Mesa <select value={locationFilter} onChange={event => setLocationFilter(event.target.value)}>
-          <option value="">Todas las mesas</option>{data.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
+        {order && <label>{locationLabel} <select value={locationFilter} onChange={event => { setLocationFilter(event.target.value); setHistoryPage(0); }}>
+          <option value="">Todas las ubicaciones</option>{data.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
         </select></label>}
       </div>
-      {!ticketList.length && <p>No hay pedidos para esta vista.</p>}
+      {tab === 'historial' && history.error && <p role="alert">{history.error} <button onClick={history.reload}>Reintentar</button></p>}
+      {tab === 'historial' && !history.data && !history.error && <p role="status">Cargando historial…</p>}
+      {!ticketList.length && (tab !== 'historial' || history.data) && <p>No hay pedidos para esta vista.</p>}
       <div className="lk-order-grid">{ticketList.map(ticket =>
         <section key={ticket.id} className="lk-order-card">
           <Ticket ticket={ticket} currency={store.currency} nested />
           <div className="lk-order-actions">
-            {tab !== 'caja' && ticket.status < 3 && <button className="btn primary" disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: ticket.status + 1, p_pay: false })}>Marcar {statuses[ticket.status + 1].toLowerCase()}</button>}
+            {!['caja', 'historial'].includes(tab) && ticket.status < 3 && <button className="btn primary" disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: ticket.status + 1, p_pay: false })}>Marcar {statuses[ticket.status + 1].toLowerCase()}</button>}
             {tab === 'caja' && !ticket.paid && <button className="btn primary" disabled={busy} onClick={() => change('update', { p_ticket: ticket.id, p_status: null, p_pay: true })}>Registrar pago en caja</button>}
           </div>
         </section>)}</div>
+      {tab === 'historial' && history.data && (historyPage > 0 || history.data.total > 25) && <div className="lk-order-actions">
+        <button className="btn" type="button" disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>Anterior</button>
+        <span>Página {historyPage + 1} de {Math.max(1, Math.ceil(history.data.total / 25))}</span>
+        <button className="btn" type="button" disabled={(historyPage + 1) * 25 >= history.data.total} onClick={() => setHistoryPage(page => page + 1)}>Siguiente</button>
+      </div>}
     </>}
     {tab === 'catálogo' && <>
       <form key={editing?.id ?? 'new'} className="lk-order-form" onSubmit={event => {
@@ -210,12 +241,14 @@ function PilotWorkspace({ client, store, product }) {
         <strong>{item.name}</strong><p>{item.merchant} · {format(store.currency, item.cents)}</p>
         <button disabled={busy} onClick={() => setEditing(item)}>Editar</button>
         <button disabled={busy} onClick={() => change('item', { p_item: item.id, p_name: item.name, p_merchant: item.merchant, p_cents: item.cents, p_active: !item.active })}>{item.active ? 'Pausar' : 'Activar'}</button>
+        {data.can_configure && <CatalogDetails key={item.category + ':' + item.description} item={item} busy={busy} change={change} />}
       </article>)}</div>
     </>}
     {tab === 'modo' && data.can_configure && <OrderModeSettings key={data.mode + ':' + data.menu_merchant}
-      mode={data.mode} menuMerchant={data.menu_merchant} merchants={merchants} busy={busy} change={change} />}
+      mode={data.mode} menuMerchant={data.menu_merchant} merchants={merchants} busy={busy}
+      change={(name, args) => change(name, args, () => { setMerchant(''); setLocationFilter(''); setHistoryPage(0); })} />}
     {['mesas', 'enlaces'].includes(tab) && <OrderLocations product={product} locations={data.locations}
-      activity={data.location_activity ?? {}} busy={busy} change={change}
+      activity={data.location_activity ?? {}} mode={data.mode} busy={busy} change={change}
       qrMerchants={data.can_configure && data.mode === 'food_court' ? merchants : []}
       viewOrders={id => { setLocationFilter(id); setMerchant(''); setTab('pedidos'); }} />}
   </>;

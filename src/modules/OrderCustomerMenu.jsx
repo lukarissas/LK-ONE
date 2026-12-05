@@ -11,14 +11,18 @@ export const orderModes = {
 export default function OrderCustomerMenu({ data, cart, setCart, draft, busy, message, format, submit, clearDraft }) {
   const [merchant, setMerchant] = useState('');
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
   const [review, setReview] = useState(false);
   const directory = data.product === 'order' && data.mode === 'food_court' && !data.menu_merchant;
   const shops = [...new Set(data.items.map(item => item.merchant))];
   const selected = shops.includes(merchant) ? merchant : '';
   const matches = value => value.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es'));
-  const displayedItems = data.items.filter(item => (!directory || item.merchant === selected) && matches(item.name));
+  const menuItems = data.items.filter(item => !directory || item.merchant === selected);
+  const categories = [...new Set(menuItems.map(item => item.category).filter(Boolean))];
+  const displayedItems = menuItems.filter(item => (!category || item.category === category) &&
+    matches([item.name, item.description, item.category].filter(Boolean).join(' ')));
   const lines = Object.entries(cart).map(([id, qty]) => ({ id, qty, item: data.items.find(product => product.id === id) }));
-  const invalid = lines.some(line => !line.item);
+  const invalid = lines.some(line => !line.item || line.item.available === false);
   const count = lines.reduce((sum, line) => sum + line.qty, 0);
   const total = lines.reduce((sum, line) => sum + (line.item?.cents ?? 0) * line.qty, 0);
   const locked = busy || Boolean(draft);
@@ -38,15 +42,16 @@ export default function OrderCustomerMenu({ data, cart, setCart, draft, busy, me
   function choose(value) {
     setMerchant(value);
     setSearch('');
+    setCategory('');
     setReview(false);
   }
 
-  return <div className="lk-menu">
+  return <div className="lk-menu" style={{ '--order-brand-accent': data.accent }}>
     <section className="lk-menu-hero">
       <div className="lk-menu-emblem" aria-hidden="true">{data.product === 'commerce' ? '▣' : mode.icon}</div>
       <div><p className="lk-menu-context">{data.location}</p>
         <h2>{data.name}</h2>
-        <p>{data.product === 'commerce' ? 'Catálogo de la tienda' : mode.noun}</p></div>
+        <p>{data.product === 'commerce' ? 'Catálogo de la tienda' : mode.noun}</p>{data.welcome && <p className="lk-menu-welcome">{data.welcome}</p>}</div>
     </section>
 
     {inCart ? <section className="lk-order-card lk-cart-panel">
@@ -54,7 +59,7 @@ export default function OrderCustomerMenu({ data, cart, setCart, draft, busy, me
         {!draft && <button className="btn" type="button" onClick={() => setReview(false)}>Seguir viendo el menú</button>}</div>
       {!lines.length && <p>Tu carrito está vacío.</p>}
       {lines.map(({ item, id, qty }) => <article className="lk-cart-line" key={id}>
-        <div><strong>{item?.name ?? 'Producto que ya no está disponible'}</strong><p>{item?.merchant} · {qty} {qty === 1 ? 'unidad' : 'unidades'}</p></div>
+        <div><strong>{item?.name ?? 'Producto que ya no está disponible'}</strong><p>{item?.merchant}{item?.available === false ? ' · Agotado' : ''} · {qty} {qty === 1 ? 'unidad' : 'unidades'}</p></div>
         {item && <strong>{format(data.currency, item.cents * qty)}</strong>}
         {!locked && <button className="btn" type="button" aria-label={'Quitar ' + (item?.name ?? 'producto sin disponibilidad')}
           onClick={() => quantity(id, -qty)}>Quitar</button>}
@@ -88,10 +93,14 @@ export default function OrderCustomerMenu({ data, cart, setCart, draft, busy, me
           <h3>{selected || data.menu_merchant || (data.product === 'commerce' ? 'Productos' : 'Menú')}</h3></div>
         {data.items.length > 4 && <label>Buscar producto <input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>}
       </div>
+      {categories.length > 0 && <nav className="lk-order-tabs" aria-label="Categorías del menú">
+        <button type="button" aria-pressed={!category} onClick={() => setCategory('')}>Todas</button>
+        {categories.map(name => <button type="button" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
+      </nav>}
       {!displayedItems.length && <p>{search ? 'No encontramos productos con ese nombre.' : 'No hay productos disponibles por ahora.'}</p>}
       <div className="lk-menu-products">{displayedItems.map(item => <article className="lk-order-card lk-menu-product" key={item.id}>
-        <div><h4>{item.name}</h4><p>{format(data.currency, item.cents)}</p></div>
-        {cart[item.id] ? <div className="lk-menu-counter" aria-label={'Cantidad de ' + item.name}>
+        <div><h4>{item.name}</h4>{item.description && <p>{item.description}</p>}<p>{format(data.currency, item.cents)}</p></div>
+        {item.available === false ? <span className="lk-table-status">Agotado</span> : cart[item.id] ? <div className="lk-menu-counter" aria-label={'Cantidad de ' + item.name}>
           <button className="btn" type="button" aria-label={'Restar ' + item.name} onClick={() => quantity(item.id, -1)}>−</button>
           <strong aria-live="polite">{cart[item.id]}</strong>
           <button className="btn" type="button" aria-label={'Sumar ' + item.name} disabled={cart[item.id] >= 20} onClick={() => quantity(item.id, 1)}>+</button>
