@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import OrderCustomerMenu, { orderModes } from './OrderCustomerMenu.jsx';
 import OrderLocations from './OrderLocations.jsx';
 
 const statuses = ['Nuevo', 'Preparando', 'Listo', 'Entregado'];
@@ -92,30 +93,44 @@ export function PublicOrder({ client, location }) {
     {menu.error && <p role="alert">{menu.error} <button onClick={menu.reload}>Reintentar</button></p>}
     {!menu.error && data === undefined && uuid.test(location) && <p role="status">Cargando menú…</p>}
     {data && <>
-      <h2>{data.name} · {data.location}</h2>
       {receipt ? <section>
+        <h2>{data.name} · {data.location}</h2>
         <h3>Estado del pedido</h3>
         {tracker.error && <p role="alert">{tracker.error}</p>}
         {!tracker.data && !tracker.error && <p role="status">Buscando pedido…</p>}
         {tracker.data?.length === 0 && <p>Este comprobante no está disponible.</p>}
         <div className="lk-order-grid">{tracker.data?.map(ticket => <Ticket key={ticket.id} ticket={ticket} currency={data.currency} />)}</div>
-        <button onClick={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setReceipt(''); }}>Hacer otro pedido</button>
-      </section> : <>
-        <div className="lk-order-grid">{data.items.map(item => <article className="lk-order-card" key={item.id}>
-          <h3>{item.name}</h3><p>{item.merchant} · {format(data.currency, item.cents)}</p>
-          <label>Cantidad <input type="number" min="0" max="20" value={cart[item.id] || 0} disabled={busy || Boolean(draft)}
-            onChange={event => {
-              const quantity = Math.max(0, Math.min(20, Math.trunc(Number(event.target.value))));
-              setCart(previous => Object.fromEntries(Object.entries({ ...previous, [item.id]: quantity }).filter(([, value]) => value > 0)));
-            }} /></label>
-        </article>)}</div>
-        <p>Total {format(data.currency, data.items.reduce((sum, item) => sum + (cart[item.id] || 0) * item.cents, 0))}</p>
-        <button className="btn primary" disabled={busy || !Object.keys(cart).length} onClick={submit}>{draft ? 'Reintentar el mismo pedido' : 'Enviar pedido'}</button>
-        {draft && !busy && <button onClick={() => { setDraft(null); setCart({}); setMessage(''); try { sessionStorage.removeItem(storageKey); } catch {} }}>Vaciar carrito</button>}
-        <p role="status">{message}</p>
-      </>}
+        <button className="btn" onClick={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setReceipt(''); }}>Hacer otro pedido</button>
+      </section> : <OrderCustomerMenu data={data} cart={cart} setCart={setCart} draft={draft} busy={busy} message={message}
+        format={format} submit={submit} clearDraft={() => {
+          setDraft(null); setCart({}); setMessage('');
+          try { sessionStorage.removeItem(storageKey); } catch {}
+        }} />}
     </>}
   </Frame>;
+}
+
+function OrderModeSettings({ mode, menuMerchant, merchants, busy, change }) {
+  const [choice, setChoice] = useState(mode);
+  const [selected, setSelected] = useState(menuMerchant ?? '');
+  const directory = choice === 'food_court';
+  return <section className="lk-order-card">
+    <h3>Tipo de negocio</h3>
+    <p className="lk-muted">La plazoleta muestra un directorio. Los demás modos abren la carta de un solo local.</p>
+    <form className="lk-order-form" onSubmit={event => {
+      event.preventDefault();
+      change('mode', { p_mode: choice, p_merchant: directory ? null : selected || null });
+    }}>
+      <label>Modo de LK ORDER <select value={choice} onChange={event => setChoice(event.target.value)}>
+        {Object.entries(orderModes).map(([key, details]) => <option key={key} value={key}>{details.label}</option>)}
+      </select></label>
+      {!directory && merchants.length > 0 && <label>Carta principal <select value={selected} onChange={event => setSelected(event.target.value)}>
+        <option value="">Primer menú del catálogo</option>
+        {merchants.map(name => <option key={name}>{name}</option>)}
+      </select></label>}
+      <button className="btn primary" disabled={busy}>Guardar modo</button>
+    </form>
+  </section>;
 }
 
 function PilotWorkspace({ client, store, product }) {
@@ -142,15 +157,17 @@ function PilotWorkspace({ client, store, product }) {
 
   if (!data) return <p role="status">{workspace.error ?? (data === null ? 'Acceso no disponible.' : 'Cargando tienda…')}</p>;
   const order = product === 'order';
+  const merchants = [...new Set(data.items.map(item => item.merchant))].sort();
   const onTickets = ['pedidos', 'cocina', 'caja'].includes(tab);
   const ticketList = data.tickets.filter(ticket => (!merchant || ticket.merchant === merchant) &&
     (!locationFilter || ticket.location_id === locationFilter) &&
     (tab !== 'cocina' || ticket.status < 3) && (tab !== 'caja' || !ticket.paid));
   const sections = order
-    ? [['pedidos', 'Pedidos'], ['cocina', 'Preparación'], ['caja', 'Caja'], ['mesas', 'Mesas y QR'], ['catálogo', 'Catálogo']]
+    ? [['pedidos', 'Pedidos'], ['cocina', 'Preparación'], ['caja', 'Caja'], ['mesas', 'Mesas y QR'], ['catálogo', 'Catálogo'], ...(data.can_configure ? [['modo', 'Tipo de negocio']] : [])]
     : [['pedidos', 'Pedidos'], ['caja', 'Caja'], ['catálogo', 'Catálogo'], ['enlaces', 'Enlaces']];
   return <>
     <h2>{store.name}</h2>
+    {order && data.mode && <p className="lk-muted">{orderModes[data.mode]?.label}</p>}
     <nav aria-label="Operación" className="lk-order-tabs">
       {sections.map(([key, label]) =>
         <button type="button" key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setMessage(''); }}>{label}</button>)}
@@ -195,8 +212,11 @@ function PilotWorkspace({ client, store, product }) {
         <button disabled={busy} onClick={() => change('item', { p_item: item.id, p_name: item.name, p_merchant: item.merchant, p_cents: item.cents, p_active: !item.active })}>{item.active ? 'Pausar' : 'Activar'}</button>
       </article>)}</div>
     </>}
+    {tab === 'modo' && data.can_configure && <OrderModeSettings key={data.mode + ':' + data.menu_merchant}
+      mode={data.mode} menuMerchant={data.menu_merchant} merchants={merchants} busy={busy} change={change} />}
     {['mesas', 'enlaces'].includes(tab) && <OrderLocations product={product} locations={data.locations}
       activity={data.location_activity ?? {}} busy={busy} change={change}
+      qrMerchants={data.can_configure && data.mode === 'food_court' ? merchants : []}
       viewOrders={id => { setLocationFilter(id); setMerchant(''); setTab('pedidos'); }} />}
   </>;
 }
