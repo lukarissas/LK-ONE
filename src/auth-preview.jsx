@@ -134,7 +134,7 @@ function App(){
  return <div className="lk-shell">
  {!ready?<LoadingSkeleton label="Validando sesión" />:!session?<PremiumLogin>
   <section className="loginbox lk-login" aria-labelledby="lk-login-heading">
-    <div className="logo"><img src="/lk-logo.svg" alt="" width="52" height="52" /> LK ONE</div>
+    <div className="logo"><img src="/lk-logo.png" alt="" width="52" height="52" /> LK ONE</div>
     <h1 id="lk-login-heading">Iniciar sesión</h1>
     <div className="login-tabs" role="group" aria-label="Método de ingreso">
       <button type="button" className={'btn '+(loginMode==='email'?'primary':'')} disabled={busy} aria-pressed={loginMode==='email'} onClick={()=>{setLoginMode('email');M('')}}>Correo</button>
@@ -154,7 +154,7 @@ function App(){
   <aside className="side lk-sidebar">
     <div className="lk-workspace-brand">
       <button type="button" className="logo lk-brand-home" aria-label="LK ONE: volver al resumen" onClick={() => navigateWorkspace('')}>
-        <img src="/lk-logo.svg" alt="" width="40" height="40" /> LK ONE
+        <img src="/lk-logo.png" alt="" width="40" height="40" /> LK ONE
       </button>
       {member && <button type="button" className="lk-mobile-menu" aria-expanded={menuOpen} aria-controls="lk-navigation" onClick={() => setMenuOpen(open => !open)}>
         {menuOpen ? 'Cerrar módulos' : 'Ver módulos'}
