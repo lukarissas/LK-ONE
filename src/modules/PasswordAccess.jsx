@@ -59,6 +59,7 @@ export default function PasswordAccess({ client, mode, email, loading, onClose }
 
   return <main className="lk-shell">
     <section className="loginbox lk-login">
+      <div className="logo lk-brand-label"><img src="/lk-logo.png" alt="" width="40" height="40" /> LK ONE</div>
       <h2>{request ? 'Recuperar contraseña' : 'Cambiar contraseña'}</h2>
       {mode === 'invalid'
         ? (loading ? <LoadingSkeleton label="Validando enlace" /> : <p>El enlace no es válido en este navegador o ya venció. Solicita uno nuevo.</p>)

@@ -37,7 +37,7 @@ export default function ProductAccess({ client, organizationId, organizationName
       {licenses.length > 0 && <ul className="lk-product-list">
         {licenses.map(license => (
           <li className="lk-product-item" key={license.product}>
-            <strong>{products[license.product]}</strong>
+            <strong className="lk-brand-label"><img src="/lk-logo.png" alt="" width="32" height="32" />{products[license.product]}</strong>
             <span className="lk-product-status">{license.can_open ? 'Licencia vigente' : 'Acceso no disponible'}</span>
             {license.can_open && license.product === 'one' && (
               <button className="btn primary lk-product-action" type="button" onClick={onOpenWorkspace}>Abrir LK ONE</button>
