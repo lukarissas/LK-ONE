@@ -1,3 +1,8 @@
-name = "lk-one"
+# Cloudflare Pages production project. Only public browser configuration.
+name = "lk-one-production"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-11-18"
+
+[env.production.vars]
+VITE_SUPABASE_URL = "https://uedkvnmxkmyoarknrvxf.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_o8lbCVKpikHmXddZ08t5IQ_EkxIuy9W"
