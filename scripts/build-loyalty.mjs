@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const repository = 'https://github.com/lukarissas/LK-LOYALTY.git';
-const revision = 'a251561f89d9dfdfd17e362666a68418c13c1d29';
+const revision = 'a33eeda453b9beda592a358cba15fc75b1192141';
 
 export function buildLoyalty({ mode, url, publishableKey }) {
   let destination;
