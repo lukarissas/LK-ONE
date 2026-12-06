@@ -62,7 +62,7 @@ const scopes = {
   ],
 };
 
-export default function Operations({ client, org, kind }) {
+export default function Operations({ client, org, kind, brand = {} }) {
   const [branches, setBranches] = useState([]);
   const [branch, setBranch] = useState('');
   const [data, setData] = useState(null);
@@ -147,7 +147,7 @@ export default function Operations({ client, org, kind }) {
 
   const insert = (table, fields) => run(() => client.from(table).insert({ organization_id: org, branch_id: branch, ...fields }));
   const rpc = (name, fields) => run(() => client.rpc(name, { p_org: org, p_branch: branch, ...fields }));
-  const title = { inventory_levels: 'Inventario', sales: 'Ventas y pagos', cash_registers: 'Caja', work_orders: 'Órdenes', quotes: 'Cotizaciones', pos_orders: 'LK POS' }[kind];
+  const title = { inventory_levels: 'Inventario', sales: 'Ventas y pagos', cash_registers: brand.cashTitle || 'Caja', work_orders: 'Órdenes', quotes: 'Cotizaciones', pos_orders: brand.posTitle || 'LK POS' }[kind];
   return <section>
     <h2>{title}</h2>
     <label>Sucursal<select value={branch} disabled={busy} onChange={event => {
