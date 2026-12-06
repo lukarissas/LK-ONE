@@ -1,3 +1,4 @@
+import ThemeSelector from '../theme/EcosystemTheme.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import OrderCustomerMenu, { orderModes } from './OrderCustomerMenu.jsx';
 import { CatalogDetails, OrderBrand, OrderInventory } from './OrderOwnerTools.jsx';
@@ -42,6 +43,7 @@ function useQuery(client, name, args, interval = 0) {
 function Frame({ title, children, staff }) {
   return <main className="lk-order-pilot">
     <header><h1 className="lk-brand-label"><img src="/lk-logo.png" alt="" width="42" height="42" />{title}</h1>
+      <ThemeSelector />
       {staff && <a href="/?portal=1&vista=aplicaciones">Mis aplicaciones</a>}</header>
     {children}
   </main>;
