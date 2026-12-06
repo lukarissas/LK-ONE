@@ -258,14 +258,36 @@ function PilotWorkspace({ client, store, product }) {
   </>;
 }
 
-export default function OrderPilot({ client, product }) {
+export default function OrderPilot({ client, product, organizationId, isOwner }) {
   const stores = useQuery(client, 'stores', { p_product: product });
   const [selected, setSelected] = useState('');
+  const [initializing, setInitializing] = useState(false);
+  const [initializationError, setInitializationError] = useState('');
+  async function initialize() {
+    setInitializing(true);
+    setInitializationError('');
+    try {
+      if (!await call(client, 'initialize', { p_org: organizationId, p_product: product })) {
+        throw Error('Esta empresa necesita una licencia activa para configurar el negocio.');
+      }
+      stores.reload();
+    } catch (error) {
+      setInitializationError(error.message);
+    } finally {
+      setInitializing(false);
+    }
+  }
   const store = stores.data?.find(item => item.id === selected) ?? stores.data?.[0];
   return <Frame title={names[product]} staff>
     {stores.error && <p role="alert">{stores.error} <button onClick={stores.reload}>Reintentar</button></p>}
     {!stores.error && !stores.data && <p role="status">Consultando acceso…</p>}
-    {stores.data?.length === 0 && <p>Esta cuenta no tiene un comercio habilitado para este piloto.</p>}
+    {stores.data?.length === 0 && <section>
+      <p>Esta cuenta aún no tiene un comercio configurado.</p>
+      {isOwner && <button className="btn primary" type="button" disabled={initializing} onClick={initialize}>
+        {initializing ? 'Configurando…' : 'Configurar negocio'}
+      </button>}
+      {initializationError && <p role="alert">{initializationError}</p>}
+    </section>}
     {stores.data?.length > 1 && <label>Negocio <select value={store?.id ?? ''} onChange={event => setSelected(event.target.value)}>
       {stores.data.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>}
