@@ -13,7 +13,7 @@ test('opens the authorized company for a single LK ONE license', async () => {
 test('uses the portal for zero, multiple, unavailable or unsupported licenses', async () => {
   const { selectPortalDestination } = await import('../src/portal-destination.mjs');
   for (const licenses of [[], [one, { ...one, product: 'pos' }],
-    [{ ...one, can_open: false }], [{ ...one, product: 'order' }],
+    [{ ...one, can_open: false }], [{ ...one, product: 'unlisted' }],
     [{ ...one, organization_id: 'foreign' }]]) {
     const organizationId = licenses.find(license => license.can_open && members.some(member => member.organization_id === license.organization_id))?.organization_id ?? portal.organizationId;
     assert.deepEqual(selectPortalDestination(members, licenses), { ...portal, organizationId });
@@ -31,4 +31,15 @@ test('opens Loyalty for a single license or an authorized product request', asyn
     { organizationId: 'beta', page: 'product-access' });
   assert.deepEqual(selectPortalDestination(members, [loyalty], null, { showApplications: true }),
     { organizationId: 'beta', page: 'product-access' });
+});
+
+test('opens Order, Commerce and POS only for an eligible membership and license', async () => {
+  const { selectPortalDestination } = await import('../src/portal-destination.mjs');
+  for (const product of ['order', 'commerce', 'pos']) {
+    const license = { ...one, product };
+    assert.deepEqual(selectPortalDestination(members, [one, license], null, { requestedProduct: product }),
+      { organizationId: 'beta', page: product + '-pilot' });
+    assert.equal(selectPortalDestination(members, [one, { ...license, can_open: false }], null,
+      { requestedProduct: product }).page, 'product-access');
+  }
 });

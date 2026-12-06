@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { loyaltyPath } from '../portal-destination.mjs';
 
 const products = {
-  one: 'LK ONE',
-  pos: 'LK POS',
-  order: 'LK ORDER',
-  loyalty: 'LK LOYALTY',
-  commerce: 'LK COMMERCE',
+  one: ['LK ONE', 'Gestión del negocio'],
+  pos: ['LK POS', 'Punto de venta y caja'],
+  order: ['LK ORDER', 'Pedidos, mesas y cocina'],
+  loyalty: ['LK LOYALTY', 'Puntos y recompensas'],
+  commerce: ['LK COMMERCE', 'Catálogo y tienda en línea'],
 };
 
 export default function ProductAccess({ client, organizationId, organizationName, brandLogo, brandStyle, onOpenWorkspace }) {
@@ -25,7 +25,8 @@ export default function ProductAccess({ client, organizationId, organizationName
     return () => { active = false; };
   }, [client]);
 
-  const licenses = (result?.data ?? []).filter(row => row.organization_id === organizationId);
+  const licenses = Object.keys(products).flatMap(product => (result?.data ?? [])
+    .filter(row => row.organization_id === organizationId && row.product === product));
 
   return (
     <section className="lk-product-access" aria-labelledby="product-access-heading">
@@ -37,15 +38,15 @@ export default function ProductAccess({ client, organizationId, organizationName
       {licenses.length > 0 && <ul className="lk-product-list">
         {licenses.map(license => (
           <li className="lk-product-item" key={license.product}>
-            <strong className="lk-brand-label"><img src="/lk-logo.png" alt="" width="32" height="32" />{products[license.product]}</strong>
-            <span className="lk-product-status">{license.can_open ? 'Licencia vigente' : 'Acceso no disponible'}</span>
-            {license.can_open && license.product === 'one' && (
-              <button className="btn primary lk-product-action" type="button" onClick={onOpenWorkspace}>Abrir LK ONE</button>
-            )}
-            {license.can_open && license.product === 'loyalty' && (
-              <a className="btn primary lk-product-action" href={loyaltyPath}>Abrir LK LOYALTY</a>
-            )}
-            {license.can_open && !['one', 'loyalty'].includes(license.product) && <p>Acceso desde el portal pendiente.</p>}
+            <img className="lk-product-mark" src="/lk-logo.png" alt="" width="42" height="42" />
+            <div><strong>{products[license.product][0]}</strong>
+              <p className="lk-product-description">{products[license.product][1]}</p></div>
+            {license.can_open ? license.product === 'one' ? (
+              <button className="btn primary lk-product-action" type="button" onClick={onOpenWorkspace} aria-label="Abrir LK ONE">Abrir</button>
+            ) : (
+              <a className="btn primary lk-product-action" href={license.product === 'loyalty' ? loyaltyPath : '/' + license.product + '/'}
+                aria-label={'Abrir ' + products[license.product][0]}>Abrir</a>
+            ) : <span className="lk-product-status">Acceso no disponible</span>}
           </li>
         ))}
       </ul>}

@@ -319,3 +319,96 @@ body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;
 
 .lk-brand-label { display: inline-flex; align-items: center; gap: 8px; }
 :is(.lk-brand-label, .lk-login-brand, .logo) img[src="/lk-logo.png"] { border-radius: 24%; object-fit: contain; flex: 0 0 auto; }
+
+.lk-app-portal { width: min(100%, 1040px); min-height: 100svh; margin: auto; padding: clamp(16px, 4vw, 42px); }
+.lk-app-portal-header, .lk-app-portal-controls, .lk-order-section-heading, .lk-order-filters, .lk-order-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+}
+.lk-app-portal-header, .lk-order-section-heading { justify-content: space-between; }
+.lk-app-portal-header { padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.lk-app-portal .lk-product-access h2 { margin-bottom: 4px; font-size: clamp(22px, 4vw, 30px); }
+.lk-app-portal .lk-product-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lk-product-item { min-width: 0; grid-template-rows: auto 1fr auto; }
+.lk-product-item strong { overflow-wrap: anywhere; }
+.lk-product-mark { border-radius: 24%; }
+.lk-product-description { margin: 4px 0; color: var(--muted); line-height: 1.3; }
+.lk-order-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px; }
+.lk-order-tabs button { min-height: 44px; margin: 0; }
+.lk-order-tabs button[aria-pressed="true"], .lk-table-tile[aria-pressed="true"] {
+  background: var(--soft, #282a30); border-color: var(--brand, #d4d8df);
+}
+.lk-order-filters label { flex: 1 1 180px; }
+.lk-order-filters select { width: 100%; }
+.lk-order-actions > :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.lk-order-ticket { padding: 0; }
+.lk-order-section-heading > div { flex: 1 1 245px; }
+.lk-order-section-heading h3 { margin-bottom: 4px; }
+.lk-order-section-heading .lk-order-form { margin: 0; }
+.lk-table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-block: 16px; }
+.lk-table-tile { display: grid; justify-items: start; align-content: start; gap: 6px; min-height: 102px; margin: 0; padding: 12px; text-align: left; }
+.lk-table-tile strong { overflow-wrap: anywhere; }
+.lk-table-symbol { font-size: 1.25rem; }
+.lk-table-status { font-size: .87rem; color: var(--muted, #aab0ba); }
+.lk-table-status[data-state="busy"] { color: var(--ink, inherit); font-weight: 700; }
+.lk-table-detail header h3, .lk-table-detail header p { margin: 0; }
+.lk-table-qr { display: grid; justify-items: start; gap: 10px; }
+.lk-table-qr label { width: min(100%, 560px); }
+.lk-table-qr input { width: 100%; }
+.lk-table-qr img { background: white; border-radius: 8px; }
+@media (max-width: 640px) {
+  .lk-app-portal .lk-product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .lk-app-portal .lk-product-item { padding: 11px; }
+  .lk-table-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.lk-qr-scope { display: grid; max-width: 390px; gap: 6px; margin-block: 12px; }
+.lk-menu { display: grid; gap: clamp(14px, 3vw, 24px); padding-bottom: 10px; }
+.lk-menu-hero {
+  display: flex; align-items: center; gap: clamp(12px, 4vw, 24px);
+  padding: clamp(15px, 4vw, 32px); border: 1px solid var(--line, #3a3d45); border-radius: 22px;
+  background: linear-gradient(126deg, var(--soft, #272a31), var(--surface, #15161a));
+}
+.lk-menu-hero :is(h2, p) { margin: 0; }
+.lk-menu-hero h2 { font-size: clamp(23px, 5vw, 40px); margin: 4px 0; overflow-wrap: anywhere; }
+.lk-menu-context { color: var(--muted, #aab0ba); font-size: .875rem; }
+.lk-menu-emblem, .lk-menu-shop-icon {
+  display: grid; place-items: center; flex: 0 0 auto; width: 50px; aspect-ratio: 1;
+  border-radius: 14px; font-size: 1.6rem; background: var(--card, #111216);
+}
+.lk-menu-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px; margin-block: 10px; }
+.lk-menu-heading h3 { margin: 4px 0; }
+.lk-menu-heading label { display: grid; gap: 5px; }
+.lk-menu-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.lk-menu-shop {
+  display: grid; justify-items: start; gap: 8px; width: 100%; margin: 0; padding: 14px;
+  text-align: start; border-radius: 16px; background: var(--surface, #1a1c21); overflow-wrap: anywhere;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.lk-menu-shop:hover, .lk-menu-shop:focus-visible { border-color: var(--brand, #dadddf); background: var(--soft, #282b32); }
+@media (hover: hover) { .lk-menu-shop:hover { transform: translateY(-2px); } }
+.lk-menu-shop small { color: var(--muted, #aab0ba); }
+.lk-menu-shop-link { font-weight: 700; }
+.lk-menu-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.lk-menu-product, .lk-cart-line, .lk-cart-bar { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.lk-menu-product { min-height: 78px; }
+.lk-menu-product :is(p, h4), .lk-cart-line p { margin: 0; }
+.lk-menu-product h4 { overflow-wrap: anywhere; }
+.lk-menu-counter { display: flex; align-items: center; gap: 6px; }
+.lk-menu-counter button, .lk-menu-product button { min-height: 44px; margin: 0; }
+.lk-menu-counter button { min-width: 44px; }
+.lk-cart-panel { display: grid; gap: 8px; }
+.lk-cart-line { flex-wrap: wrap; padding-block: 10px; border-bottom: 1px solid var(--line, #3a3d45); }
+.lk-cart-bar {
+  position: sticky; bottom: 0; z-index: 2; border: 1px solid var(--line, #41444c); border-radius: 15px;
+  background: var(--card, #191a1d); padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+}
+.lk-cart-bar button { margin: 0; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .lk-menu-shop { transition: none; } }
+
+.lk-menu-hero { border-inline-start: 4px solid var(--order-brand-accent, var(--brand, #a9c5e5)); }
+.lk-menu-hero .lk-menu-welcome { margin-top: 8px; }
+.lk-stock-log { padding-inline-start: 20px; }
+.lk-stock-log li { padding-block: 6px; }
+.lk-stock-log small { display: block; color: var(--muted, #aab0ba); }
+.lk-order-card details { margin-block: 10px; }
+.lk-order-card summary { cursor: pointer; }

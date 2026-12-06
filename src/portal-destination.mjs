@@ -8,10 +8,14 @@ export function selectPortalDestination(memberships, licenses, accessError, { re
   );
 
   if (!accessError && !showApplications) {
-    const selected = requestedProduct === 'loyalty'
-      ? eligible.find(license => license.product === 'loyalty')
+    const selected = ['loyalty', 'order', 'commerce', 'pos'].includes(requestedProduct)
+      ? eligible.find(license => license.product === requestedProduct)
       : eligible.length === 1 ? eligible[0] : null;
     if (selected?.product === 'one') return { organizationId: selected.organization_id, page: '' };
+    if (['order', 'commerce'].includes(selected?.product)) {
+      return { organizationId: selected.organization_id, page: selected.product + '-pilot' };
+    }
+    if (selected?.product === 'pos') return { organizationId: selected.organization_id, page: 'pos-pilot' };
     if (selected?.product === 'loyalty') {
       return { organizationId: selected.organization_id, page: 'product-access', path: loyaltyPath };
     }
