@@ -10,7 +10,7 @@ const products = {
   commerce: 'LK COMMERCE',
 };
 
-export default function ProductAccess({ client, organizationId, organizationName, onOpenWorkspace }) {
+export default function ProductAccess({ client, organizationId, organizationName, brandLogo, brandStyle, onOpenWorkspace }) {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function ProductAccess({ client, organizationId, organizationName
 
   return (
     <section className="lk-product-access" aria-labelledby="product-access-heading">
-      <h2 id="product-access-heading">Mis aplicaciones</h2>
+      <div className="lk-brand-label" style={brandStyle}>{brandLogo && <img src={brandLogo} alt="" width="40" height="40" referrerPolicy="no-referrer" />}<h2 id="product-access-heading">Mis aplicaciones</h2></div>
       <p className="lk-muted">{organizationName}</p>
       {!result && <LoadingSkeleton label="Consultando licencias" />}
       {result?.error && <p role="alert">No se pudieron consultar las licencias. Intenta de nuevo más tarde.</p>}
