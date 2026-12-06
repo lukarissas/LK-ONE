@@ -2,15 +2,21 @@ import React, { useState } from 'react';
 
 export function OrderBrand({ brand, busy, change }) {
   return <section className="lk-order-card">
-    <h3>Presentación de tu carta</h3>
+    <h3>Marca, caja y comprobantes</h3>
     <form className="lk-order-form" onSubmit={event => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
-      change('brand', { p_name: fields.get('name'), p_welcome: fields.get('welcome'), p_accent: fields.get('accent') });
+      change('brand_full', {
+        p_name: fields.get('name'), p_welcome: fields.get('welcome'), p_accent: fields.get('accent'),
+        p_logo: fields.get('logo'), p_checkout: fields.get('checkout'), p_footer: fields.get('footer'),
+      });
     }}>
       <label>Nombre visible <input name="name" maxLength={100} required defaultValue={brand.name} /></label>
       <label>Mensaje de bienvenida <input name="welcome" maxLength={240} defaultValue={brand.welcome} /></label>
       <label>Color de la carta <input name="accent" type="color" defaultValue={brand.accent} /></label>
+      <label>URL HTTPS del logo <input name="logo" type="url" pattern="https://.+" maxLength={500} defaultValue={brand.logo_url} /></label>
+      <label>Nombre de la caja <input name="checkout" maxLength={60} defaultValue={brand.checkout_title} /></label>
+      <label>Pie del comprobante <textarea name="footer" maxLength={240} defaultValue={brand.receipt_footer} /></label>
       <button className="btn primary" disabled={busy}>Guardar presentación</button>
     </form>
   </section>;

@@ -95,12 +95,14 @@ export function PublicOrder({ client, location }) {
     {!menu.error && data === undefined && uuid.test(location) && <p role="status">Cargando menú…</p>}
     {data && <>
       {receipt ? <section>
+        {data.logo_url && <img src={data.logo_url} alt="" width="56" height="56" referrerPolicy="no-referrer" />}
         <h2>{data.name} · {data.location}</h2>
         <h3>Estado del pedido</h3>
         {tracker.error && <p role="alert">{tracker.error}</p>}
         {!tracker.data && !tracker.error && <p role="status">Buscando pedido…</p>}
         {tracker.data?.length === 0 && <p>Este comprobante no está disponible.</p>}
         <div className="lk-order-grid">{tracker.data?.map(ticket => <Ticket key={ticket.id} ticket={ticket} currency={data.currency} />)}</div>
+        {!!tracker.data?.length && data.receipt_footer && <p>{data.receipt_footer}</p>}
         <button className="btn" onClick={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setReceipt(''); }}>Hacer otro pedido</button>
       </section> : <OrderCustomerMenu data={data} cart={cart} setCart={setCart} draft={draft} busy={busy} message={message}
         format={format} submit={submit} clearDraft={() => {
@@ -179,11 +181,12 @@ function PilotWorkspace({ client, store, product }) {
       ...(data.can_configure ? [['modo', 'Tipo de negocio'], ['marca', 'Personalización']] : [])]
     : [['pedidos', 'Pedidos'], ['caja', 'Caja'], ['catálogo', 'Catálogo'], ['enlaces', 'Enlaces']];
   return <>
+    {data.brand?.logo_url && <img src={data.brand.logo_url} alt="" width="48" height="48" referrerPolicy="no-referrer" />}
     <h2>{data.brand?.name || store.name}</h2>
     {order && data.mode && <p className="lk-muted">{orderModes[data.mode]?.label}</p>}
     <nav aria-label="Operación" className="lk-order-tabs">
       {sections.map(([key, label]) =>
-        <button type="button" key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setHistoryPage(0); setMessage(''); }}>{label}</button>)}
+        <button type="button" key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setHistoryPage(0); setMessage(''); }}>{key === "caja" ? data.brand?.checkout_title || label : label}</button>)}
     </nav>
     <p role="status">{message || workspace.error}</p>
     {tab === 'resumen' && data.summary && <section aria-label="Resumen del modo activo">
