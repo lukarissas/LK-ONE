@@ -412,3 +412,22 @@ body[data-lk-appearance] .lk-sidebar .logo img{background:transparent;padding:0;
 .lk-stock-log small { display: block; color: var(--muted, #aab0ba); }
 .lk-order-card details { margin-block: 10px; }
 .lk-order-card summary { cursor: pointer; }
+
+.lk-login-form-area > .lk-theme-selector { margin-bottom: 14px; }
+.lk-order-pilot > header { flex-wrap: wrap; }
+:root[data-lk-theme="light"] :is(.lk-premium-login, .lk-login-art, .lk-login-form-area) {
+  background: var(--lk-page);
+  color: var(--lk-text);
+}
+:root[data-lk-theme="light"] .lk-premium-login :is(.lk-login, .lk-login-demo) {
+  background: var(--lk-panel);
+  border-color: var(--lk-border);
+  color: var(--lk-text);
+  box-shadow: 0 15px 48px #17212b1a;
+}
+:root[data-lk-theme="light"] .lk-premium-login :is(.logo, .lk-muted, p, small, .lk-login-copy > span) { color: var(--lk-muted); }
+:root[data-lk-theme="light"] .lk-premium-login .lk-login button:not(.primary) {
+  background: var(--lk-control); color: var(--lk-text); border-color: var(--lk-border);
+}
+:root[data-lk-theme="light"] .lk-sidebar .nav button:hover { background: var(--lk-control); color: var(--lk-text); }
+.lk-order-card { background: var(--lk-panel); border-color: var(--lk-border); color: var(--lk-text); }
