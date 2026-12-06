@@ -68,16 +68,18 @@ function App(){
  const [commercialTab,setCommercialTab]=useState('quotes');
  const [menuOpen,setMenuOpen]=useState(false);
  const [commercialNames,setCommercialNames]=useState({});
+ const [businessBrands,setBusinessBrands]=useState({});
  const [employee]=useState(()=>getEmployeeFromLink(window.location.hash));
  const [loginMode,setLoginMode]=useState(()=>employee?'pin':'email');
  const [email,E]=useState(''),[password,P]=useState(''),[message,M]=useState(''),[session,S]=useState(null),[ready,R]=useState(false),[members,B]=useState([]),[org,O]=useState(''),[busy,U]=useState(false),[verified,V]=useState(null),[page,Q]=useState(''),[rows,D]=useState(null),[error,F]=useState('');
  useEffect(()=>{if(!client){R(true);return}let live=true;const {data}=client.auth.onAuthStateChange((event,s)=>{if(live){if(event==='PASSWORD_RECOVERY')setPasswordMode('recovery');S(s);R(true)}});return()=>{live=false;data.subscription.unsubscribe()}},[]);
- useEffect(()=>{let live=true;V(null);B([]);O('');Q('');D(null);setCommercialNames({});if(!session)return; (async()=>{try{const {data:u,error:e}=await client.auth.getUser();if(e||!u.user||u.user.id!==session.user.id)throw new Error('Sesión no validada');const {data,error}=await client.from('organization_members').select('organization_id,role,active,organizations(name)').eq('user_id',u.user.id).eq('active',true);if(error)throw error;const valid = (data ?? []).filter(m => m.organizations?.name && ['owner','admin','professional','reception'].includes(m.role));
+ useEffect(()=>{let live=true;V(null);B([]);O('');Q('');D(null);setCommercialNames({});setBusinessBrands({});if(!session)return; (async()=>{try{const {data:u,error:e}=await client.auth.getUser();if(e||!u.user||u.user.id!==session.user.id)throw new Error('Sesión no validada');const {data,error}=await client.from('organization_members').select('organization_id,role,active,organizations(name)').eq('user_id',u.user.id).eq('active',true);if(error)throw error;const valid = (data ?? []).filter(m => m.organizations?.name && ['owner','admin','professional','reception'].includes(m.role));
    const editableOrganizations = valid.filter(m => ['owner','admin'].includes(m.role)).map(m => m.organization_id);
    if (editableOrganizations.length) {
      const { data: profiles } = await client.from('organization_settings')
-       .select('organization_id,commercial_name:business_profile->>commercial_name')
+       .select('organization_id,commercial_name:business_profile->>commercial_name,logo:business_profile->>brand_logo,color:business_profile->>brand_color,cashTitle:business_profile->>cash_title,posTitle:business_profile->>pos_title')
        .in('organization_id', editableOrganizations);
+     if (live) setBusinessBrands(Object.fromEntries((profiles ?? []).map(profile => [profile.organization_id, profile])));
      if (live) setCommercialNames(Object.fromEntries((profiles ?? []).map(profile =>
        [profile.organization_id, profile.commercial_name?.trim() || '']
      )));
@@ -126,12 +128,15 @@ function App(){
      <a href="/?portal=1&vista=aplicaciones">Mis aplicaciones</a></header>
    <Operations key={org} client={client} org={org} kind="pos_orders" />
  </main>;
+ const brand = businessBrands[org] ?? {};
+ const brandLogo = /^https:\/\/[^\s]+$/i.test(brand.logo || '') ? brand.logo : '';
+ const brandStyle = /^#[0-9a-f]{6}$/i.test(brand.color || '') ? {borderBottom: '3px solid ' + brand.color} : undefined;
  if (portalEntry && member && ['order-pilot', 'commerce-pilot'].includes(page)) {
    return <OrderPilot client={client} product={page === 'order-pilot' ? 'order' : 'commerce'} />;
  }
  if (portalEntry && member && page === 'product-access') return (
    <main className="lk-shell lk-app-portal">
-     <header className="lk-app-portal-header">
+     <header className="lk-app-portal-header" style={brandStyle}>
        <strong className="lk-brand-label"><img src="/lk-logo.png" alt="" width="42" height="42" /> Lukaris</strong>
        <div className="lk-app-portal-controls">
          {members.length > 1 && <label>Empresa<select value={org} onChange={event => O(event.target.value)}>
@@ -141,7 +146,7 @@ function App(){
        </div>
      </header>
      <ProductAccess key={org+session.user.id} client={client} organizationId={org}
-       organizationName={displayName(member)} onOpenWorkspace={() => navigateWorkspace('')}/>
+       organizationName={displayName(member)} brandLogo={brandLogo} brandStyle={brandStyle} onOpenWorkspace={() => navigateWorkspace('')}/>
      {message && <p role="alert">{message}</p>}
    </main>
  );
@@ -183,16 +188,17 @@ function App(){
   </aside>
   <main className="main">
     <header className="top">
-      <div className="lk-workspace-context">
+      <div className="lk-workspace-context" style={brandStyle}>
+        {brandLogo && <img src={brandLogo} alt="" width="32" height="32" referrerPolicy="no-referrer" />}
         <div className="crumb">{mod?.[1] || (member?.role === 'professional' ? 'Mi agenda' : 'Resumen')}</div>
         <span className="bizname">{member ? displayName(member) : 'Validando empresa'}</span>
       </div>
-      <div className="topright"><details className="lk-profile"><summary>Mi cuenta</summary><div className="lk-profile-body"><small>{session.user.email} · {member?roles[member.role]:''}</small>{member&&<label>Empresa<select value={org} onChange={e=>{Q('');D(null);O(e.target.value)}}>{members.map(m=><option key={m.organization_id} value={m.organization_id}>{displayName(m)}</option>)}</select></label>}{admin&&<button type="button" disabled={busy} onClick={()=>setPasswordMode('change')}>Cambiar contraseña</button>}<button disabled={busy} onClick={()=>run(()=>client.auth.signOut({scope:'local'}))}>Cerrar sesión</button></div></details></div></header><div className="content">{!member?(verified===session.access_token?<p>Esta cuenta no tiene acceso a la empresa o su PIN ya no es válido</p>:<LoadingSkeleton label="Validando permisos" />):<section className={page||!admin?"card lk-module":undefined}>{page==='product-access'&&<ProductAccess key={org+session.user.id} client={client} organizationId={org} organizationName={displayName(member)} onOpenWorkspace={()=>navigateWorkspace('')}/>} {admin&&page==='messages'&&<WhatsAppMessages key={org} client={client} org={org}/>} {page!=='organization_settings'&&page!=='product-access'&&member.role==='professional'&&<PersonalAgenda key={org} client={client} org={org}/>}{reception&&!page&&<section><h2>Recepción</h2><p>Gestiona clientes y citas de tus sucursales asignadas.</p><button onClick={()=>navigateWorkspace('appointments')}>Abrir agenda</button><button onClick={()=>navigateWorkspace('customers')}>Abrir CRM</button></section>}{admin&&!page&&<Dashboard key={org} client={client} org={org} onNavigate={target=>{if(target==='sales'){setCommercialTab('sales');navigateWorkspace('commercial')}else navigateWorkspace(target)}}/>}{canOperate&&page==='appointments'&&<Appointments key={org} client={client} org={org}/>}{admin&&page==='workforce'&&<Workforce key={org} client={client} org={org}/>}{canOperate&&page==='customers'&&<Customers key={org} client={client} org={org} writeEnabled={true}/>}{admin&&['services','employees'].includes(page)&&<Catalog key={org+page} client={client} org={org} kind={page}/>}{admin&&operationPages.includes(page)&&<Operations key={org+page} client={client} org={org} kind={page}/>}{admin&&page==='analytics'&&<Analytics key={org} client={client} org={org}/>}{admin&&page==='reports'&&<SalesReport key={org} client={client} org={org}/>}{admin&&page==='commercial'&&<section><h2>Comercial</h2><div className="inline-actions" role="group" aria-label="Opciones comerciales">
+      <div className="topright"><details className="lk-profile"><summary>Mi cuenta</summary><div className="lk-profile-body"><small>{session.user.email} · {member?roles[member.role]:''}</small>{member&&<label>Empresa<select value={org} onChange={e=>{Q('');D(null);O(e.target.value)}}>{members.map(m=><option key={m.organization_id} value={m.organization_id}>{displayName(m)}</option>)}</select></label>}{admin&&<button type="button" disabled={busy} onClick={()=>setPasswordMode('change')}>Cambiar contraseña</button>}<button disabled={busy} onClick={()=>run(()=>client.auth.signOut({scope:'local'}))}>Cerrar sesión</button></div></details></div></header><div className="content">{!member?(verified===session.access_token?<p>Esta cuenta no tiene acceso a la empresa o su PIN ya no es válido</p>:<LoadingSkeleton label="Validando permisos" />):<section className={page||!admin?"card lk-module":undefined}>{page==='product-access'&&<ProductAccess key={org+session.user.id} client={client} organizationId={org} organizationName={displayName(member)} brandLogo={brandLogo} brandStyle={brandStyle} onOpenWorkspace={()=>navigateWorkspace('')}/>} {admin&&page==='messages'&&<WhatsAppMessages key={org} client={client} org={org}/>} {page!=='organization_settings'&&page!=='product-access'&&member.role==='professional'&&<PersonalAgenda key={org} client={client} org={org}/>}{reception&&!page&&<section><h2>Recepción</h2><p>Gestiona clientes y citas de tus sucursales asignadas.</p><button onClick={()=>navigateWorkspace('appointments')}>Abrir agenda</button><button onClick={()=>navigateWorkspace('customers')}>Abrir CRM</button></section>}{admin&&!page&&<Dashboard key={org} client={client} org={org} onNavigate={target=>{if(target==='sales'){setCommercialTab('sales');navigateWorkspace('commercial')}else navigateWorkspace(target)}}/>}{canOperate&&page==='appointments'&&<Appointments key={org} client={client} org={org}/>}{admin&&page==='workforce'&&<Workforce key={org} client={client} org={org}/>}{canOperate&&page==='customers'&&<Customers key={org} client={client} org={org} writeEnabled={true}/>}{admin&&['services','employees'].includes(page)&&<Catalog key={org+page} client={client} org={org} kind={page}/>}{admin&&operationPages.includes(page)&&<Operations key={org+page} client={client} org={org} kind={page} brand={brand}/>}{admin&&page==='analytics'&&<Analytics key={org} client={client} org={org}/>}{admin&&page==='reports'&&<SalesReport key={org} client={client} org={org}/>}{admin&&page==='commercial'&&<section><h2>Comercial</h2><div className="inline-actions" role="group" aria-label="Opciones comerciales">
  {['quotes','sales'].map(id=><button key={id} className="btn" aria-pressed={commercialTab===id} onClick={()=>setCommercialTab(id)}>{id==='quotes'?'Cotizaciones':'Ventas y pagos'}</button>)}
  </div><Operations key={org+commercialTab} client={client} org={org} kind={commercialTab}/></section>}
  {admin&&page==='automations'&&<Automations key={org+session.user.id} client={client} org={org} userId={session.user.id}/>}
  {page==='organization_settings'&&<section><h2>Configuración</h2>
- {admin&&<><section className="lk-panel"><CompanyProfile key={org} client={client} org={org} name={member.organizations.name} onNameSaved={name => setCommercialNames(current => ({...current,[org]:name}))}/></section><details className="lk-panel lk-settings-group"><summary><strong>Usuarios y permisos</strong><small>Administración de accesos</small></summary><AccessManagement key={org} client={client} org={org} isOwner={member.role==='owner'} openEmployees={()=>Q('employees')}/></details></>}
+ {admin&&<><section className="lk-panel"><CompanyProfile key={org} client={client} org={org} name={member.organizations.name} onBrandSaved={value => setBusinessBrands(current => ({...current,[org]:value}))} onNameSaved={name => setCommercialNames(current => ({...current,[org]:name}))}/></section><details className="lk-panel lk-settings-group"><summary><strong>Usuarios y permisos</strong><small>Administración de accesos</small></summary><AccessManagement key={org} client={client} org={org} isOwner={member.role==='owner'} openEmployees={()=>Q('employees')}/></details></>}
  <details className="lk-panel lk-settings-group"><summary><strong>Personalización</strong><small>Colores, tipografía y apariencia</small></summary><Appearance value={appearance} save={saveAppearance}/></details>
  </section>}</section>}</div></main></div>}{session&&<p className="lk-auth-status" role="status">{message||configError}</p>}</div>
 }

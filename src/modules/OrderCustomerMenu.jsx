@@ -51,7 +51,7 @@ export default function OrderCustomerMenu({ data, cart, setCart, draft, busy, me
       <div className="lk-menu-emblem" aria-hidden="true">{data.product === 'commerce' ? '▣' : mode.icon}</div>
       <div><p className="lk-menu-context">{data.location}</p>
         <h2>{data.name}</h2>
-        <p>{data.product === 'commerce' ? 'Catálogo de la tienda' : mode.noun}</p>{data.welcome && <p className="lk-menu-welcome">{data.welcome}</p>}</div>
+        {data.logo_url && <img src={data.logo_url} alt="" width="56" height="56" referrerPolicy="no-referrer" />}<p>{data.product === 'commerce' ? 'Catálogo de la tienda' : mode.noun}</p>{data.welcome && <p className="lk-menu-welcome">{data.welcome}</p>}</div>
     </section>
 
     {inCart ? <section className="lk-order-card lk-cart-panel">
