@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import './appearance.css';
+import { useDisplayMode, useResolvedMode, setDisplayMode } from '../theme/EcosystemTheme.jsx';
 
 const options = {
-  mode: ['Modo', { dark: 'Oscuro', light: 'Claro' }],
+  mode: ['Modo', { system: 'Sistema', light: 'Claro', dark: 'Oscuro' }],
   theme: ['Tema', { graphite: 'Graphite · LUKARIS', emerald: 'Esmeralda', ocean: 'Azul océano', violet: 'Violeta', rose: 'Rosa', slate: 'Pizarra', amber: 'Ámbar', indigo: 'Índigo' }],
   font: ['Tipografía', { inter: 'Inter', system: 'Sistema', serif: 'Serif', mono: 'Monoespaciada' }],
   scale: ['Escala', { compact: 'Compacta', normal: 'Normal', large: 'Grande' }],
   radius: ['Bordes', { normal: 'Normal', soft: 'Suaves', large: 'Redondeados' }],
 };
-const defaults = { mode: 'dark', theme: 'graphite', font: 'inter', scale: 'normal', radius: 'soft' };
+const defaults = { mode: 'system', theme: 'graphite', font: 'inter', scale: 'normal', radius: 'soft' };
 const themes = {
   graphite: ['#d5dbe3','#25282d','#08090d','#394452','#e8ebef'],
   emerald: ['#7cd6bd','#19352e','#122b2a','#165d52','#e6f3ef'],
@@ -24,7 +25,9 @@ const fonts = { inter: 'Inter, system-ui, sans-serif', system: 'system-ui, sans-
 export function useAppearance(userId, client, org) {
   const key = userId ? 'lk-one-appearance:' + userId + ':' + (org || '') : null;
   const [saved, setSaved] = useState(null);
-  const appearance = key && saved?.key === key ? saved.value : defaults;
+  const mode = useDisplayMode();
+  const resolved = useResolvedMode();
+  const appearance = { ...(key && saved?.key === key ? saved.value : defaults), mode };
 
   useEffect(() => {
     if (!key) return;
@@ -50,12 +53,10 @@ export function useAppearance(userId, client, org) {
     const body = document.body;
     const [accent, soft, side, lightAccent, lightSoft] = themes[appearance.theme];
     root.dataset.radius = appearance.radius;
-    body.dataset.lkAppearance = appearance.mode;
-    body.classList.toggle('dark-mode', appearance.mode === 'dark');
-    body.style.setProperty('--brand', appearance.mode === 'light' ? lightAccent : accent);
-    body.style.setProperty('--soft', appearance.mode === 'light' ? lightSoft : soft);
-    body.style.setProperty('--side-bg', side);
-    const active=appearance.mode==='light'?lightAccent:accent;
+    body.style.setProperty('--brand', resolved === 'light' ? lightAccent : accent);
+    body.style.setProperty('--soft', resolved === 'light' ? lightSoft : soft);
+    body.style.setProperty('--side-bg', resolved === 'light' ? lightSoft : side);
+    const active=resolved==='light'?lightAccent:accent;
     const rgb=active.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
     const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
     body.style.setProperty('--on-brand',luminance>.179?'#000':'#fff');
@@ -64,7 +65,7 @@ export function useAppearance(userId, client, org) {
     if (userId && org) {
       try {
         sessionStorage.setItem('lk-ecosystem-theme:' + userId, JSON.stringify({
-          mode: appearance.mode,
+          mode: resolved,
           radius: appearance.radius,
           '--brand': active,
           '--on-brand': body.style.getPropertyValue('--on-brand'),
@@ -74,9 +75,10 @@ export function useAppearance(userId, client, org) {
         }));
       } catch { /* Appearance remains active if session storage is disabled. */ }
     }
-  }, [appearance, userId, org]);
+  }, [appearance.theme, appearance.radius, appearance.font, appearance.scale, resolved, userId, org]);
 
   return [appearance, async value => {
+    setDisplayMode(value.mode);
     setSaved({ key, value });
     try {
       if(!client||!org||!userId)return false;
@@ -91,7 +93,7 @@ export default function Appearance({ value, save }) {
   const [storageError, setStorageError] = useState(false);
   return <section>
     <h2>Personalización</h2>
-    <p>Los cambios se aplican al instante y se guardan para tu cuenta en Supabase para tu cuenta y empresa.</p>
+    <p>El modo claro u oscuro se comparte en este navegador. Los demás ajustes se guardan para tu cuenta y empresa.</p>
     {Object.entries(options).map(([field, [label, choices]]) => <label key={field}>
       {label}
       <select value={value[field]} onChange={async event => setStorageError(!await save({ ...value, [field]: event.target.value }))}>
