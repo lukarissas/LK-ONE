@@ -123,16 +123,16 @@ function App(){
      setPasswordMode('');
      if(recoveryLink) window.location.replace(window.location.pathname);
    }} />;
- if (portalEntry && admin && page === 'pos-pilot') return <main className="lk-order-pilot">
-   <header><h1 className="lk-brand-label"><img src="/lk-logo.png" alt="" width="42" height="42" />LK POS</h1>
-     <a href="/?portal=1&vista=aplicaciones">Mis aplicaciones</a></header>
-   <Operations key={org} client={client} org={org} kind="pos_orders" />
- </main>;
  const brand = businessBrands[org] ?? {};
  const brandLogo = /^https:\/\/[^\s]+$/i.test(brand.logo || '') ? brand.logo : '';
  const brandStyle = /^#[0-9a-f]{6}$/i.test(brand.color || '') ? {borderBottom: '3px solid ' + brand.color} : undefined;
+ if (portalEntry && admin && page === 'pos-pilot') return <main className="lk-order-pilot">
+   <header style={brandStyle}><h1 className="lk-brand-label"><img src={brandLogo || "/lk-logo.png"} alt="" width="42" height="42" referrerPolicy="no-referrer" />{brand.posTitle || "LK POS"}</h1>
+     <a href="/?portal=1&vista=aplicaciones">Mis aplicaciones</a></header>
+   <Operations key={org} client={client} org={org} kind="pos_orders" brand={brand} />
+ </main>;
  if (portalEntry && member && ['order-pilot', 'commerce-pilot'].includes(page)) {
-   return <OrderPilot client={client} product={page === 'order-pilot' ? 'order' : 'commerce'} />;
+   return <OrderPilot key={org + page} client={client} organizationId={org} isOwner={member.role === "owner"} product={page === 'order-pilot' ? 'order' : 'commerce'} />;
  }
  if (portalEntry && member && page === 'product-access') return (
    <main className="lk-shell lk-app-portal">
