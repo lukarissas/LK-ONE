@@ -3,10 +3,20 @@ alter table lk_order_private.stores
   add column checkout_title text not null default '' check (length(checkout_title) <= 60),
   add column receipt_footer text not null default '' check (length(receipt_footer) <= 240);
 
+create function lk_order_private.brand_owner(p_store uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select lk_order_private.member(p_store) and exists (
+    select 1 from lk_order_private.stores s
+    join public.organization_members m on m.organization_id=s.organization_id
+    where s.id=p_store and m.active and m.role::text='owner' and m.user_id=auth.uid()
+  );
+$$;
+revoke all on function lk_order_private.brand_owner(uuid) from public, anon, authenticated;
+
 create function public.lk_order_brand_full(p_store uuid,p_name text,p_welcome text,p_accent text,p_logo text,p_checkout text,p_footer text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not lk_order_private.order_owner(p_store) then raise exception 'Solo el propietario puede personalizar la carta' using errcode='42501'; end if;
+  if not lk_order_private.brand_owner(p_store) then raise exception 'Solo el propietario puede personalizar la carta' using errcode='42501'; end if;
   if coalesce(length(btrim(p_name)),0) not between 1 and 100 or coalesce(length(p_welcome),241)>240
     or p_accent is null or p_accent !~ '^#[0-9a-fA-F]{6}$'
   then raise exception 'Revisa los datos de presentación' using errcode='22023'; end if;
@@ -49,6 +59,7 @@ language sql stable security definer set search_path = '' as $$
       where l.store_id=p_store and b.mode=(select s.mode from lk_order_private.stores s where s.id=p_store)),
     'menu_merchant',(select s.menu_merchant from lk_order_private.stores s where s.id=p_store),
     'can_configure',lk_order_private.order_owner(p_store),
+    'can_brand',lk_order_private.brand_owner(p_store),
     'locations',coalesce((select jsonb_agg(l order by l.name) from lk_order_private.locations l where l.store_id=p_store),'[]'::jsonb),
     'location_activity',coalesce((select jsonb_object_agg(a.location_id,a.open_count) from (
       select b.location_id,count(*) as open_count from lk_order_private.batches b

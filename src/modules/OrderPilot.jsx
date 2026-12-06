@@ -179,7 +179,8 @@ function PilotWorkspace({ client, store, product }) {
       ['mesas', nightlife ? 'Zonas y QR' : 'Mesas y QR'], ['catálogo', nightlife ? 'Carta' : 'Catálogo'],
       ...(data.can_configure ? [['inventario', 'Inventario']] : []), ['historial', 'Historial'],
       ...(data.can_configure ? [['modo', 'Tipo de negocio'], ['marca', 'Personalización']] : [])]
-    : [['pedidos', 'Pedidos'], ['caja', 'Caja'], ['catálogo', 'Catálogo'], ['enlaces', 'Enlaces']];
+    : [['pedidos', 'Pedidos'], ['caja', 'Caja'], ['catálogo', 'Catálogo'], ['enlaces', 'Enlaces'],
+      ...(data.can_brand ? [['marca', 'Personalización']] : [])];
   return <>
     {data.brand?.logo_url && <img src={data.brand.logo_url} alt="" width="48" height="48" referrerPolicy="no-referrer" />}
     <h2>{data.brand?.name || store.name}</h2>
@@ -199,7 +200,7 @@ function PilotWorkspace({ client, store, product }) {
       </div>
     </section>}
     {tab === 'inventario' && data.can_configure && <OrderInventory items={data.items} movements={data.inventory_movements ?? []} busy={busy} change={change} />}
-    {tab === 'marca' && data.can_configure && data.brand && <OrderBrand key={JSON.stringify(data.brand)} brand={data.brand} busy={busy} change={change} />}
+    {tab === 'marca' && data.can_brand && data.brand && <OrderBrand key={JSON.stringify(data.brand)} brand={data.brand} busy={busy} change={change} />}
     {onTickets && <>
       <div className="lk-order-filters">
         <label>Local <select value={merchant} onChange={event => { setMerchant(event.target.value); setHistoryPage(0); }}>
