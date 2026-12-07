@@ -2,6 +2,7 @@ import ThemeSelector from '../theme/EcosystemTheme.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import OrderCustomerMenu, { orderModes } from './OrderCustomerMenu.jsx';
 import { CatalogDetails, OrderBrand, OrderInventory } from './OrderOwnerTools.jsx';
+import LoadingSkeleton from './LoadingSkeleton.jsx';
 import OrderLocations from './OrderLocations.jsx';
 
 const statuses = ['Nuevo', 'Preparando', 'Listo', 'Entregado'];
@@ -94,14 +95,14 @@ export function PublicOrder({ client, location }) {
   return <Frame title={names[data?.product] ?? 'Lukaris'}>
     {!uuid.test(location) || data === null ? <p>Este menú no está disponible.</p> : null}
     {menu.error && <p role="alert">{menu.error} <button onClick={menu.reload}>Reintentar</button></p>}
-    {!menu.error && data === undefined && uuid.test(location) && <p role="status">Cargando menú…</p>}
+    {!menu.error && data === undefined && uuid.test(location) && <LoadingSkeleton label="Cargando menú" />}
     {data && <>
       {receipt ? <section>
         {data.logo_url && <img src={data.logo_url} alt="" width="56" height="56" referrerPolicy="no-referrer" />}
         <h2>{data.name} · {data.location}</h2>
         <h3>Estado del pedido</h3>
         {tracker.error && <p role="alert">{tracker.error}</p>}
-        {!tracker.data && !tracker.error && <p role="status">Buscando pedido…</p>}
+        {!tracker.data && !tracker.error && <LoadingSkeleton label="Buscando pedido" />}
         {tracker.data?.length === 0 && <p>Este comprobante no está disponible.</p>}
         <div className="lk-order-grid">{tracker.data?.map(ticket => <Ticket key={ticket.id} ticket={ticket} currency={data.currency} />)}</div>
         {!!tracker.data?.length && data.receipt_footer && <p>{data.receipt_footer}</p>}
@@ -213,7 +214,16 @@ function PilotWorkspace({ client, store, product }) {
         </select></label>}
       </div>
       {tab === 'historial' && history.error && <p role="alert">{history.error} <button onClick={history.reload}>Reintentar</button></p>}
-      {tab === 'historial' && !history.data && !history.error && <p role="status">Cargando historial…</p>}
+      {tab === 'historial' && !history.data && !history.error && <LoadingSkeleton label="Cargando historial" />}
+      {(merchant || locationFilter) && <div className="lk-order-actions" aria-label="Filtros activos">
+        {merchant && <button type="button" className="btn" aria-label={`Quitar filtro de local: ${merchant}`} onClick={() => { setMerchant(''); setHistoryPage(0); }}>{merchant} ×</button>}
+        {locationFilter && <button type="button" className="btn" aria-label="Quitar filtro de ubicación" onClick={() => { setLocationFilter(''); setHistoryPage(0); }}>
+          {data.locations.find(location => location.id === locationFilter)?.name ?? 'Ubicación seleccionada'} ×
+        </button>}
+      </div>}
+      {(tab !== 'historial' || history.data) && <p role="status" className="lk-muted">
+        {ticketList.length} {ticketList.length === 1 ? 'pedido visible' : 'pedidos visibles'}
+      </p>}
       {!ticketList.length && (tab !== 'historial' || history.data) && <p>No hay pedidos para esta vista.</p>}
       <div className="lk-order-grid">{ticketList.map(ticket =>
         <section key={ticket.id} className="lk-order-card">
