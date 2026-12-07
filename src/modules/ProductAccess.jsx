@@ -1,6 +1,6 @@
 import LoadingSkeleton from './LoadingSkeleton';
 import { useEffect, useState } from 'react';
-import { loyaltyPath } from '../portal-destination.mjs';
+import { loyaltyPath, plansUrl } from '../portal-destination.mjs';
 
 const products = {
   one: ['LK ONE', 'Gestión del negocio'],
@@ -32,6 +32,7 @@ export default function ProductAccess({ client, organizationId, organizationName
     <section className="lk-product-access" aria-labelledby="product-access-heading">
       <div className="lk-brand-label" style={brandStyle}>{brandLogo && <img src={brandLogo} alt="" width="40" height="40" referrerPolicy="no-referrer" />}<h2 id="product-access-heading">Mis aplicaciones</h2></div>
       <p className="lk-muted">{organizationName}</p>
+      <a className="btn" href={plansUrl}>Ver planes y precios</a>
       {!result && <LoadingSkeleton label="Consultando licencias" />}
       {result?.error && <p role="alert">No se pudieron consultar las licencias. Intenta de nuevo más tarde.</p>}
       {result && !result.error && !licenses.length && <p>No hay licencias asignadas a tu rol en esta empresa.</p>}

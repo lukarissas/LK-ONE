@@ -1,3 +1,5 @@
+export const landingUrl = 'https://lukaris.one/';
+export const plansUrl = new URL('precios/', landingUrl).href;
 export const loyaltyPath = '/loyalty/';
 
 export function selectPortalDestination(memberships, licenses, accessError, { requestedProduct, showApplications } = {}) {
