@@ -1,0 +1,6 @@
+import React from 'react';
+export default function DistributionChart({title,items}){
+ const total=items.reduce((s,x)=>s+x.value,0);
+ let offset=0;
+ return <article className="lk-dash-panel"><h3>{title}</h3>{!total?<p className="sub">Sin registros en el período.</p>:<div className="lk-distribution"><svg viewBox="0 0 120 120" role="img" aria-label={title+': '+items.map(x=>x.label+' '+x.value).join(', ')}><circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" strokeWidth="17"/>{items.filter(x=>x.value>0).map((x,i)=>{const length=x.value/total*276.46;const start=offset;offset+=length;return <circle key={x.label} cx="60" cy="60" r="44" fill="none" stroke={x.color||'var(--brand)'} strokeWidth="17" strokeDasharray={length+' '+(276.46-length)} strokeDashoffset={-start} transform="rotate(-90 60 60)"/>})}<text x="60" y="60" textAnchor="middle" dominantBaseline="central" fill="var(--ink)" fontSize="19" fontWeight="700">{total}</text><text x="60" y="76" textAnchor="middle" fill="var(--muted)" fontSize="8">Total</text></svg><div>{items.map(x=><div className="lk-dash-row" key={x.label}><span><i className="lk-chart-key" style={{background:x.color||'var(--brand)'}}/>{x.label}</span><strong>{x.value}</strong><small>{(100*x.value/total).toFixed(1)}%</small></div>)}</div></div>}</article>
+}
