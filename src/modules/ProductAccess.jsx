@@ -40,7 +40,11 @@ export default function ProductAccess({ client, organizationId, organizationName
           <li className="lk-product-item" key={license.product}>
             <img className="lk-product-mark" src="/lk-logo.png" alt="" width="42" height="42" />
             <div><strong>{products[license.product][0]}</strong>
-              <p className="lk-product-description">{products[license.product][1]}</p></div>
+              <p className="lk-product-description">{products[license.product][1]}</p>
+              {license.can_open && <span className="lk-product-status">
+                {license.state === 'trial' ? 'Prueba activa' : 'Licencia activa'}
+              </span>}
+            </div>
             {license.can_open ? license.product === 'one' ? (
               <button className="btn primary lk-product-action" type="button" onClick={onOpenWorkspace} aria-label="Abrir LK ONE">Abrir</button>
             ) : (
