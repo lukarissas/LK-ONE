@@ -1,3 +1,4 @@
+import CustomerRegistration from './modules/CustomerRegistration';
 import ThemeSelector from './theme/EcosystemTheme.jsx';
 import LoadingSkeleton from './modules/LoadingSkeleton';
 import PremiumLogin from './modules/PremiumLogin';
@@ -58,7 +59,10 @@ const modules=[
 const operationPages=['pos_orders','inventory_levels','cash_registers','work_orders'];
 const labels={currency:'Moneda',locale:'Idioma',timezone:'Zona horaria'};
 const roles={owner:'Propietario',admin:'Administrador',reception:'Recepción',professional:'Profesional',cashier:'Cajero',warehouse:'Inventario',auditor:'Auditor'};
+const customerRegistrationEnabled = ['staging.lukaris.one', 'lk-one-staging-v2.pages.dev'].includes(window.location.hostname);
+
 function App(){
+ const [registering, setRegistering] = useState(false);
  const [passwordMode,setPasswordMode]=useState('');
  const query = new URLSearchParams(window.location.search);
  const recoveryLink = query.get('recuperar') === '1';
@@ -127,6 +131,18 @@ function App(){
  const brand = businessBrands[org] ?? {};
  const brandLogo = /^https:\/\/[^\s]+$/i.test(brand.logo || '') ? brand.logo : '';
  const brandStyle = /^#[0-9a-f]{6}$/i.test(brand.color || '') ? {borderBottom: '3px solid ' + brand.color} : undefined;
+ if (customerRegistrationEnabled && ready && !session && registering) return (
+   <div className="lk-shell"><PremiumLogin><CustomerRegistration client={client} onClose={() => setRegistering(false)} /></PremiumLogin></div>
+ );
+ if (customerRegistrationEnabled && session?.user.email_confirmed_at && session.user.user_metadata?.lk_customer_signup === true
+   && verified === session.access_token && members.length === 0) return (
+   <div className="lk-shell"><PremiumLogin><CustomerRegistration client={client} session={session}
+     onClose={async () => {
+       const { error } = await client.auth.signOut({ scope: 'local' });
+       if (!error) setRegistering(false);
+     }}
+     onCreated={() => window.location.replace('/?portal=1&vista=aplicaciones')} /></PremiumLogin></div>
+ );
  if (portalEntry && admin && page === 'pos-pilot') return <main className="lk-order-pilot">
    <header style={brandStyle}><h1 className="lk-brand-label"><img src={brandLogo || "/lk-logo.png"} alt="" width="42" height="42" referrerPolicy="no-referrer" />{brand.posTitle || "LK POS"}</h1>
      <a href="/?portal=1&vista=aplicaciones">Mis aplicaciones</a><ThemeSelector /></header>
@@ -157,6 +173,8 @@ function App(){
   <section className="loginbox lk-login" aria-labelledby="lk-login-heading">
     <div className="logo"><img src="/lk-logo.png" alt="" width="52" height="52" /> LK ONE</div>
     <h1 id="lk-login-heading">Iniciar sesión</h1>
+    {customerRegistrationEnabled && loginMode === 'email' && <button className="btn" type="button" disabled={busy || !client}
+      onClick={() => setRegistering(true)}>Crear cuenta de cliente</button>}
     <div className="login-tabs" role="group" aria-label="Método de ingreso">
       <button type="button" className={'btn '+(loginMode==='email'?'primary':'')} disabled={busy} aria-pressed={loginMode==='email'} onClick={()=>{setLoginMode('email');M('')}}>Correo</button>
       <button type="button" className={'btn '+(loginMode==='pin'?'primary':'')} disabled={busy} aria-pressed={loginMode==='pin'} onClick={()=>{P('');setLoginMode('pin');M('')}}>PIN de empleado</button>
