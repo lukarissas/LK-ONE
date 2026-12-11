@@ -65,3 +65,17 @@ body { margin: 0; background: var(--admin-bg); color: var(--admin-text); font: 1
   .admin-install { position: static; }
   .admin-install .admin-card { inset-inline: 0; width: auto; }
 }
+.admin nav button[aria-pressed="false"] { border-color: var(--admin-line); background: var(--admin-panel); color: var(--admin-text); }
+.admin-actions select { display: block; font: inherit; border: 1px solid var(--admin-line); border-radius: .65rem; padding: .55rem .85rem; background: var(--admin-panel); color: inherit; }
+.admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; }
+.admin-metrics dt { color: var(--admin-muted); }
+.admin-metrics dd { margin: .15rem 0 0; font-size: 1.65rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.admin-activity { margin-bottom: 1.5rem; }
+.admin-table { overflow-x: auto; }
+.admin-table table { width: 100%; min-width: 23rem; border-collapse: collapse; text-align: left; }
+.admin-table :is(th, td) { padding: .55rem; border-bottom: 1px solid var(--admin-line); }
+.admin-table tbody td { font-variant-numeric: tabular-nums; }
+.admin-chart { display: flex; height: 7rem; gap: 2px; border-bottom: 1px solid var(--admin-line); }
+.admin-chart div { display: flex; align-items: end; flex: 1; min-width: 0; }
+.admin-chart span { width: 100%; background: var(--admin-action); border-radius: 2px 2px 0 0; }
+.admin-chart-labels { display: flex; justify-content: space-between; color: var(--admin-muted); margin-bottom: .7rem; }

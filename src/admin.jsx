@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { client, configError } from './staging-client';
 import ThemeSelector from './theme/EcosystemTheme';
 import './admin.css';
+import AdminOverview from './AdminOverview';
 
 const pageSize = 20;
 const products = { one: 'LK ONE', pos: 'LK POS', order: 'LK ORDER', loyalty: 'LK LOYALTY', commerce: 'LK COMMERCE' };
@@ -163,6 +164,17 @@ function InstallApp() {
   </details>;
 }
 
+function Workspace({ token }) {
+  const [page, setPage] = useState('overview');
+  return <>
+    <nav className="admin-actions" aria-label="Lukaris Admin">
+      <button type="button" aria-pressed={page === 'overview'} onClick={() => setPage('overview')}>Resumen</button>
+      <button type="button" aria-pressed={page === 'businesses'} onClick={() => setPage('businesses')}>Empresas</button>
+    </nav>
+    {page === 'overview' ? <AdminOverview token={token} products={products} /> : <Directory token={token} />}
+  </>;
+}
+
 function Admin() {
   const [session, setSession] = useState(undefined);
   const [message, setMessage] = useState('');
@@ -197,7 +209,7 @@ function Admin() {
     {configError && <p role="alert">{configError}</p>}
     {client && session === undefined && <p role="status">Validando sesión…</p>}
     {client && session === null && <SignIn />}
-    {session && <Directory key={session.user.id} token={session.access_token} />}
+    {session && <Workspace key={session.user.id} token={session.access_token} />}
   </main>;
 }
 
