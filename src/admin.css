@@ -79,3 +79,8 @@ body { margin: 0; background: var(--admin-bg); color: var(--admin-text); font: 1
 .admin-chart div { display: flex; align-items: end; flex: 1; min-width: 0; }
 .admin-chart span { width: 100%; background: var(--admin-action); border-radius: 2px 2px 0 0; }
 .admin-chart-labels { display: flex; justify-content: space-between; color: var(--admin-muted); margin-bottom: .7rem; }
+.admin-pie-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 1rem; }
+.admin-pie { width: min(100%, 11rem); aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--admin-line); }
+.admin-pie-legend { list-style: none; margin: 0; padding: 0; }
+.admin-pie-legend li { margin-block: .4rem; }
+.admin-pie-legend li span { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .5rem; }

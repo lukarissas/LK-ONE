@@ -3,16 +3,41 @@ import { client } from './staging-client';
 
 const count = new Intl.NumberFormat('es');
 const day = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const time = new Intl.DateTimeFormat('es', { dateStyle: 'short', timeStyle: 'short' });
-const operations = { appointments: 'Citas', sales: 'Ventas', pos: 'Pedidos POS' };
+const palette = ['#3068bb', '#cf7725', '#198467', '#8d57bf', '#bc466c'];
+const percentage = new Intl.NumberFormat('es', { style: 'percent', maximumFractionDigits: 1 });
+
+function AccessPie({ data, products }) {
+  const segments = Object.entries(products).map(([id, label], index) => ({
+    id, label, color: palette[index], value: data.products[id].active + data.products[id].trial
+  }));
+  const total = segments.reduce((sum, item) => sum + item.value, 0);
+  if (total === 0) return <p>Sin accesos vigentes.</p>;
+
+  let start = 0;
+  const stops = segments.filter(item => item.value > 0).map(item => {
+    const end = start + (item.value / total) * 100;
+    const stop = item.color + ' ' + start + '% ' + end + '%';
+    start = end;
+    return stop;
+  });
+
+  return <div className="admin-pie-layout">
+    <div className="admin-pie" aria-hidden="true" style={{ background: 'conic-gradient(' + stops.join(', ') + ')' }} />
+    <ul className="admin-pie-legend">
+      {segments.map(item => <li key={item.id}>
+        <span aria-hidden="true" style={{ backgroundColor: item.color }} />
+        <strong>{item.label}</strong> · {count.format(item.value)} · {percentage.format(item.value / total)}
+      </li>)}
+    </ul>
+  </div>;
+}
 
 function OverviewData({ data, products }) {
   const maxDaily = Math.max(1, ...data.daily.map(item => item.total));
   const metrics = [
     ['Empresas registradas', data.businesses],
     ['Altas en el periodo', data.new_businesses],
-    ['Empresas con acceso vigente', data.businesses_with_access],
-    ['Empresas con actividad registrada', data.businesses_with_activity]
+    ['Empresas con acceso vigente', data.businesses_with_access]
   ];
   return <>
     <dl className="admin-metrics">{metrics.map(([label, value]) => <div className="admin-card" key={label}>
@@ -20,14 +45,8 @@ function OverviewData({ data, products }) {
     </div>)}</dl>
     <div className="admin-results">
       <section className="admin-card">
-        <h3>Actividad registrada</h3>
-        <dl className="admin-metrics admin-activity">
-          {Object.entries(operations).map(([id, label]) => <div key={id}>
-            <dt>{label}</dt><dd>{count.format(data.activities[id])}</dd>
-          </div>)}
-          <div><dt>Movimientos de fidelización</dt><dd>{count.format(data.loyalty_movements)}</dd></div>
-        </dl>
-        <p className="admin-muted">Tendencia diaria de citas, ventas y pedidos POS registrados · UTC</p>
+        <h3>Altas diarias de empresas</h3>
+        <p className="admin-muted">Registros por día · UTC</p>
         <div className="admin-chart" aria-hidden="true">
           {data.daily.map(item => <div key={item.day} title={day.format(new Date(item.day)) + ' · ' + count.format(item.total)}>
             <span style={{ height: (100 * item.total / maxDaily) + '%' }} />
@@ -58,17 +77,9 @@ function OverviewData({ data, products }) {
         </table></div>
       </section>
       <section className="admin-card">
-        <h3>Empresas con actividad reciente</h3>
-        <p className="admin-muted">Hasta 20 empresas, ordenadas por el último registro de citas, ventas o pedidos POS.</p>
-        {data.recent_businesses.length === 0 ? <p>Sin registros en el periodo.</p> :
-          <div className="admin-table"><table>
-            <thead><tr><th>Empresa</th><th>Citas</th><th>Ventas</th><th>Pedidos POS</th><th>Último registro</th></tr></thead>
-            <tbody>{data.recent_businesses.map(business => <tr key={business.id}>
-              <th scope="row">{business.name}</th><td>{count.format(business.appointments)}</td>
-              <td>{count.format(business.sales)}</td><td>{count.format(business.pos)}</td>
-              <td>{time.format(new Date(business.last_activity))}</td>
-            </tr>)}</tbody>
-          </table></div>}
+        <h3>Distribución de accesos vigentes</h3>
+        <p className="admin-muted">Incluye accesos activos y en prueba. Una empresa con dos productos aporta dos accesos.</p>
+        <AccessPie data={data} products={products} />
       </section>
     </div>
   </>;
