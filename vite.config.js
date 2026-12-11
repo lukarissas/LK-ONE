@@ -30,7 +30,8 @@ export default defineConfig(({ command, mode }) => {
     esbuild: { jsx: 'automatic', jsxImportSource: 'react' },
     build: { rollupOptions: { input: {
       main: resolve(__dirname, 'index.html'),
-      authPreview: resolve(__dirname, 'auth-preview.html')
+      authPreview: resolve(__dirname, 'auth-preview.html'),
+      admin: resolve(__dirname, 'admin/index.html')
     } } }
   };
 });
