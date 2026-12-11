@@ -31,7 +31,7 @@ export default defineConfig(({ command, mode }) => {
     build: { rollupOptions: { input: {
       main: resolve(__dirname, 'index.html'),
       authPreview: resolve(__dirname, 'auth-preview.html'),
-      admin: resolve(__dirname, 'admin.html')
+      admin: resolve(__dirname, 'admin/index.html')
     } } }
   };
 });

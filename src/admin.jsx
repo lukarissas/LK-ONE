@@ -120,6 +120,49 @@ function Directory({ token }) {
   </section>;
 }
 
+function InstallApp() {
+  const [installEvent, setInstallEvent] = useState(null);
+  const [installed, setInstalled] = useState(() =>
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+  );
+
+  useEffect(() => {
+    const captureInstall = event => {
+      event.preventDefault();
+      setInstallEvent(event);
+    };
+    const finishInstall = () => {
+      setInstallEvent(null);
+      setInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', captureInstall);
+    window.addEventListener('appinstalled', finishInstall);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', captureInstall);
+      window.removeEventListener('appinstalled', finishInstall);
+    };
+  }, []);
+
+  if (installed) return null;
+  if (installEvent) return <button type="button" className="admin-secondary" onClick={async () => {
+    setInstallEvent(null);
+    try {
+      const { outcome } = await installEvent.prompt();
+      if (outcome === 'accepted') setInstalled(true);
+    } catch {
+      // The browser's manual installation instructions remain available.
+    }
+  }}>Instalar app</button>;
+
+  return <details className="admin-install">
+    <summary>Instalar app</summary>
+    <div className="admin-card">
+      <p><strong>iPhone:</strong> abre la página en Safari y elige <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>.</p>
+      <p><strong>Android o computador:</strong> busca <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b> en el menú del navegador.</p>
+    </div>
+  </details>;
+}
+
 function Admin() {
   const [session, setSession] = useState(undefined);
   const [message, setMessage] = useState('');
@@ -146,6 +189,7 @@ function Admin() {
       <h1>Lukaris Admin</h1>
       <div className="admin-actions">
         <ThemeSelector />
+        <InstallApp />
         {session && <button type="button" className="admin-secondary" onClick={signOut}>Cerrar sesión</button>}
       </div>
     </header>

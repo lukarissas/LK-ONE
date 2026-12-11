@@ -42,3 +42,26 @@ body { margin: 0; background: var(--admin-bg); color: var(--admin-text); font: 1
 .admin-columns ul { padding: 0; list-style: none; }
 .admin-columns li + li { margin-top: .55rem; }
 .admin small { display: block; }
+.admin-install { position: relative; }
+.admin-install summary {
+  cursor: pointer;
+  border: 1px solid var(--admin-line);
+  border-radius: .65rem;
+  background: var(--admin-panel);
+  padding: .55rem .85rem;
+}
+.admin-install .admin-card {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  margin-top: .4rem;
+  width: min(18rem, 80vw);
+  box-shadow: 0 .6rem 1.5rem #0002;
+}
+.admin-install p { margin: 0; }
+.admin-install p + p { margin-top: .65rem; }
+@media (max-width: 34rem) {
+  .admin-header { position: relative; }
+  .admin-install { position: static; }
+  .admin-install .admin-card { inset-inline: 0; width: auto; }
+}
