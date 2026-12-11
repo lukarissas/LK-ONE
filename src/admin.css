@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+  --admin-bg: #f6f6f4;
+  --admin-panel: #fff;
+  --admin-text: #1b1d22;
+  --admin-muted: #51545c;
+  --admin-line: #d7d8dc;
+  --admin-action: #242c43;
+  --admin-action-text: #fff;
+}
+:root[data-lk-theme="dark"] {
+  color-scheme: dark;
+  --admin-bg: #141519;
+  --admin-panel: #1e2026;
+  --admin-text: #f2f3f5;
+  --admin-muted: #bec1cc;
+  --admin-line: #484a53;
+  --admin-action: #ced9fa;
+  --admin-action-text: #171d2e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--admin-bg); color: var(--admin-text); font: 16px/1.5 system-ui, sans-serif; }
+.admin { max-width: 70rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+.admin-header { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-bottom: 2rem; }
+.admin-header > img { border-radius: .75rem; }
+.admin-header h1 { margin: 0 auto 0 0; font-size: clamp(1.45rem, 4vw, 2rem); }
+.admin-actions { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; }
+.admin form label { display: grid; gap: .25rem; font-weight: 600; }
+.admin input { max-width: 100%; border: 1px solid var(--admin-line); background: var(--admin-panel); color: inherit; }
+.admin input, .admin button { font: inherit; border-radius: .65rem; padding: .55rem .85rem; }
+.admin button { cursor: pointer; }
+.admin button:disabled { cursor: wait; }
+.admin button { border: 1px solid transparent; background: var(--admin-action); color: var(--admin-action-text); }
+.admin button.admin-secondary { border-color: var(--admin-line); background: var(--admin-panel); color: var(--admin-text); }
+.admin-card { padding: 1.25rem; border: 1px solid var(--admin-line); border-radius: 1rem; background: var(--admin-panel); overflow-wrap: anywhere; }
+.admin-login { max-width: 27rem; display: grid; gap: 1rem; }
+.admin h3, .admin h4, .admin-login h2 { margin: 0; }
+.admin-muted, .admin small { color: var(--admin-muted); }
+.admin-muted { margin: .2rem 0 1rem; }
+.admin-results { display: grid; gap: .8rem; margin-block: 1rem; }
+.admin-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .85rem; }
+.admin-columns ul { padding: 0; list-style: none; }
+.admin-columns li + li { margin-top: .55rem; }
+.admin small { display: block; }
