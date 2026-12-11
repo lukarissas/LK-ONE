@@ -64,17 +64,23 @@ function OverviewData({ data, products }) {
           </table></div>
         </details>
       </section>
-      <section className="admin-card">
+      <section className="admin-card admin-adoption">
         <h3>Adopción por producto</h3>
-        <div className="admin-table"><table>
-          <thead><tr><th>Producto</th><th>Activos</th><th>En prueba</th><th>Pruebas por vencer en 7 días</th><th>Solicitudes actualizadas en el periodo</th></tr></thead>
-          <tbody>{Object.entries(products).map(([id, label]) => {
+        <p className="admin-muted">Las solicitudes corresponden al periodo seleccionado.</p>
+        <ul className="admin-products">
+          {Object.entries(products).map(([id, label], index) => {
             const product = data.products[id];
-            return <tr key={id}><th scope="row">{label}</th>
-              <td>{count.format(product.active)}</td><td>{count.format(product.trial)}</td>
-              <td>{count.format(product.trials_ending)}</td><td>{count.format(product.requests)}</td></tr>;
-          })}</tbody>
-        </table></div>
+            return <li key={id} className="admin-product">
+              <h4><span aria-hidden="true" style={{ backgroundColor: palette[index] }} />{label}</h4>
+              <dl>
+                <div><dt>Activos</dt><dd>{count.format(product.active)}</dd></div>
+                <div><dt>En prueba</dt><dd>{count.format(product.trial)}</dd></div>
+                <div><dt>Pruebas por vencer en 7 días</dt><dd>{count.format(product.trials_ending)}</dd></div>
+                <div><dt>Solicitudes actualizadas</dt><dd>{count.format(product.requests)}</dd></div>
+              </dl>
+            </li>;
+          })}
+        </ul>
       </section>
       <section className="admin-card">
         <h3>Distribución de accesos vigentes</h3>
@@ -108,12 +114,14 @@ export default function AdminOverview({ token, products }) {
   if (loaded && result.error?.code === '42501') return <p role="alert">Esta cuenta no tiene acceso a Lukaris Admin.</p>;
 
   return <section aria-labelledby="overview-title">
-    <h2 id="overview-title">Resumen</h2>
-    <div className="admin-actions">
+    <div className="admin-overview-header">
+      <h2 id="overview-title">Resumen</h2>
+      <div className="admin-actions">
       <label>Periodo <select value={days} onChange={event => setDays(Number(event.target.value))}>
         {[7, 30, 90].map(value => <option key={value} value={value}>Últimos {value} días</option>)}
       </select></label>
       <button type="button" className="admin-secondary" onClick={() => setRevision(value => value + 1)}>Actualizar</button>
+      </div>
     </div>
     {!loaded ? <p role="status">Cargando estadísticas…</p> :
       result.error ? <p role="alert">No se pudieron cargar las estadísticas.</p> :
