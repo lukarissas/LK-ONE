@@ -3,12 +3,12 @@
 /* Backend local de LK ONE (sin dependencias).
    - GET/PUT /api/db        datos del negocio (JSON, escritura atómica, control de revisión)
    - POST/GET/DELETE /api/files/:id   adjuntos de clientes y citas
-   - Sirve index.html, app.js, core.js y styles.css
+   - Sirve legacy-index.html, app.js, core.js y styles.css
    Uso: node server.js   (PORT=3000, DATA_DIR=./data, HOST=127.0.0.1) */
 const http = require('http'), fs = require('fs'), path = require('path');
 const Core = require('./core.js');
 
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/core.js': 'core.js', '/catalog.js': 'catalog.js', '/pos-core.js': 'pos-core.js', '/pos-ui.js': 'pos-ui.js', '/automation-core.js': 'automation-core.js', '/styles.css': 'styles.css' };
+const STATIC = { '/': 'legacy-index.html', '/index.html': 'legacy-index.html', '/legacy-index.html': 'legacy-index.html', '/app.js': 'app.js', '/core.js': 'core.js', '/catalog.js': 'catalog.js', '/pos-core.js': 'pos-core.js', '/pos-ui.js': 'pos-ui.js', '/automation-core.js': 'automation-core.js', '/styles.css': 'styles.css' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const INLINE_OK = /^(image\/(png|jpe?g|gif|webp)|application\/pdf|text\/plain)$/;
 const MAX_DB = 25 * 1024 * 1024;
