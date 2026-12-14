@@ -5,7 +5,6 @@ export const subscriptionProducts = {
   pos: ['LK POS', { Basic: 20, Professional: 40, Business: 70 }],
   order: ['LK ORDER', { Basic: 15, Professional: 30, Business: 50 }],
   loyalty: ['LK LOYALTY', { Basic: 10, Pro: 20, Business: 40 }],
-  commerce: ['LK COMMERCE', { Basic: 20, Pro: 40, Business: 80 }],
 };
 
 export function saveSubscriptionRequest(client, data, organizationId = null) {
