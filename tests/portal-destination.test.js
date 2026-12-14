@@ -43,3 +43,12 @@ test('opens Order, Commerce and POS only for an eligible membership and license'
       { requestedProduct: product }).page, 'product-access');
   }
 });
+
+test('honors an explicit LK ONE request without opening a different licensed product', async () => {
+  const { selectPortalDestination } = await import('../src/portal-destination.mjs');
+  const pos = { ...one, organization_id: 'alpha', product: 'pos' };
+  const options = { requestedProduct: 'one' };
+  assert.deepEqual(selectPortalDestination(members, [pos, one], null, options),
+    { organizationId: 'beta', page: '' });
+  assert.deepEqual(selectPortalDestination(members, [pos], null, options), portal);
+});

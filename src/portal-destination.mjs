@@ -8,7 +8,7 @@ export function selectPortalDestination(memberships, licenses, accessError, { re
   );
 
   if (!accessError && !showApplications) {
-    const selected = ['loyalty', 'order', 'commerce', 'pos'].includes(requestedProduct)
+    const selected = ['one', 'loyalty', 'order', 'commerce', 'pos'].includes(requestedProduct)
       ? eligible.find(license => license.product === requestedProduct)
       : eligible.length === 1 ? eligible[0] : null;
     if (selected?.product === 'one') return { organizationId: selected.organization_id, page: '' };
