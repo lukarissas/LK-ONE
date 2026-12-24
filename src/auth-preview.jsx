@@ -11,7 +11,7 @@ import WhatsAppMessages from './modules/WhatsAppMessages';
 import Automations from './modules/Automations';
 import Appearance, { useAppearance } from './modules/Appearance';
 import PasswordAccess from './modules/PasswordAccess';
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import Customers from './modules/Customers';
 import Catalog from './modules/Catalog';
 import Dashboard from './modules/Dashboard';
@@ -73,6 +73,23 @@ function App(){
  const showApplications = query.get('vista') === 'aplicaciones';
  const [commercialTab,setCommercialTab]=useState('quotes');
  const [menuOpen,setMenuOpen]=useState(false);
+ const menuButton=useRef(null),navigationRef=useRef(null);
+ function closeMobileMenu(restoreFocus=false){
+   setMenuOpen(false);
+   if(restoreFocus)menuButton.current?.focus();
+ }
+ useEffect(()=>{
+   if(!menuOpen)return;
+   const mobile=window.matchMedia('(max-width: 760px)');
+   if(!mobile.matches){setMenuOpen(false);return;}
+   const nav=navigationRef.current;
+   (nav?.querySelector('[aria-current="page"]')||nav?.querySelector('button'))?.focus();
+   function escape(event){if(event.key==='Escape'){event.preventDefault();closeMobileMenu(true);}}
+   function resize(event){if(!event.matches)setMenuOpen(false);}
+   window.addEventListener('keydown',escape);
+   mobile.addEventListener('change',resize);
+   return()=>{window.removeEventListener('keydown',escape);mobile.removeEventListener('change',resize);};
+ },[menuOpen]);
  const [commercialNames,setCommercialNames]=useState({});
  const [businessBrands,setBusinessBrands]=useState({});
  const [employee]=useState(()=>getEmployeeFromLink(window.location.hash));
@@ -118,7 +135,7 @@ function App(){
 
  function navigateWorkspace(target) {
    Q(target);
-   setMenuOpen(false);
+   closeMobileMenu(menuOpen);
    window.scrollTo({ top: 0, behavior: 'instant' });
  }
  useEffect(()=>{D(null);F('');if(!admin||page!=='organization_settings')return;let live=true;client.from(mod[0]).select('currency,locale,timezone').eq('organization_id',org).limit(50).then(({data,error})=>{if(live){if(error)F(error.message);else D(data||[])}});return()=>{live=false}},[org,page,admin,verified]);
@@ -200,15 +217,16 @@ function App(){
       <button type="button" className="logo lk-brand-home" aria-label="LK ONE: volver al resumen" onClick={() => navigateWorkspace('')}>
         <img src="/lk-logo.png" alt="" width="40" height="40" /> LK ONE
       </button>
-      {member && <button type="button" className="lk-mobile-menu" aria-expanded={menuOpen} aria-controls="lk-navigation" onClick={() => setMenuOpen(open => !open)}>
-        {menuOpen ? 'Cerrar módulos' : 'Ver módulos'}
+      {member && <button type="button" ref={menuButton} className="lk-mobile-menu" aria-expanded={menuOpen} aria-controls="lk-navigation" onClick={() => menuOpen?closeMobileMenu(true):setMenuOpen(true)}>
+        <span aria-hidden="true">{menuOpen ? '×' : '☰'}</span> {menuOpen ? 'Cerrar' : 'Módulos'}
       </button>}
     </div>
-    {member && <nav id="lk-navigation" className={menuOpen ? 'nav is-open' : 'nav'} aria-label="Módulos">
+    {member && menuOpen && <button type="button" tabIndex={-1} className="lk-mobile-nav-backdrop" aria-label="Cerrar menú de módulos" onClick={()=>closeMobileMenu(true)}/>}
+    {member && <nav ref={navigationRef} id="lk-navigation" className={menuOpen ? 'nav is-open' : 'nav'} aria-label="Módulos">
       <button aria-current={!page ? 'page' : undefined} onClick={() => navigateWorkspace('')}>⌂ Resumen</button>
       {availableModules.map(([id,label,icon]) => <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => navigateWorkspace(id)}><span aria-hidden="true">{icon} </span>{label}</button>)}
+      <button type="button" aria-current={page === 'product-access' ? 'page' : undefined} onClick={() => navigateWorkspace('product-access')}>Mis aplicaciones</button>
     </nav>}
-    {member && <button type="button" aria-current={page === 'product-access' ? 'page' : undefined} onClick={() => navigateWorkspace('product-access')}>Mis aplicaciones</button>}
     <div className="sidefoot">Versión 1.17.1</div>
   </aside>
   <main className="main">
