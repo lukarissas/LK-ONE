@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { client } from './staging-client';
+import { summarizeOverview } from './admin-metrics.mjs';
 
 const count = new Intl.NumberFormat('es');
 const day = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -32,17 +33,25 @@ function AccessPie({ data, products }) {
   </div>;
 }
 
-function OverviewData({ data, products }) {
+function OverviewData({ data, products, summary, days }) {
   const maxDaily = Math.max(1, ...data.daily.map(item => item.total));
   const metrics = [
-    ['Empresas registradas', data.businesses],
-    ['Altas en el periodo', data.new_businesses],
-    ['Empresas con acceso vigente', data.businesses_with_access]
+    ['Empresas registradas', data.businesses, 'Total de empresas'],
+    ['Altas en el periodo', data.new_businesses, 'Últimos ' + days + ' días'],
+    ['Empresas con acceso vigente', data.businesses_with_access, 'Empresas únicas'],
+    ['Accesos activos', summary.active, 'Por producto · no equivale a ingresos'],
+    ['Accesos en prueba', summary.trial, 'Por producto'],
+    ['Pruebas por vencer', summary.trials_ending, 'Próximos 7 días'],
+    ['Solicitudes actualizadas', summary.requests, 'Últimos ' + days + ' días']
   ];
   return <>
-    <dl className="admin-metrics">{metrics.map(([label, value]) => <div className="admin-card" key={label}>
-      <dt>{label}</dt><dd>{count.format(value)}</dd>
+    <dl className="admin-metrics">{metrics.map(([label, value, note]) => <div className="admin-card" key={label}>
+      <dt>{label}</dt><dd>{count.format(value)}<small>{note}</small></dd>
     </div>)}</dl>
+    {summary.trials_ending > 0 && <aside className="admin-card admin-attention" aria-label="Seguimiento de pruebas">
+      <strong>{count.format(summary.trials_ending)} {summary.trials_ending === 1 ? 'prueba vence' : 'pruebas vencen'} en los próximos 7 días.</strong>
+      <p>Consulta la distribución por producto para planificar el seguimiento. Los datos no identifican empresas ni personas.</p>
+    </aside>}
     <div className="admin-results">
       <section className="admin-card">
         <h3>Altas diarias de empresas</h3>
@@ -84,7 +93,7 @@ function OverviewData({ data, products }) {
       </section>
       <section className="admin-card">
         <h3>Distribución de accesos vigentes</h3>
-        <p className="admin-muted">Incluye accesos activos y en prueba. Una empresa con dos productos aporta dos accesos.</p>
+        <p className="admin-muted">{count.format(summary.totalAccesses)} accesos activos y en prueba. Una empresa con dos productos aporta dos accesos.</p>
         <AccessPie data={data} products={products} />
       </section>
     </div>
@@ -101,7 +110,7 @@ export default function AdminOverview({ token, products }) {
     async function load() {
       try {
         const { data, error } = await client.rpc('platform_admin_overview', { period_days: days });
-        if (current) setResult({ token, days, revision, data, error });
+        if (current) setResult({ token, days, revision, data, error, receivedAt: Date.now() });
       } catch (error) {
         if (current) setResult({ token, days, revision, error });
       }
@@ -112,6 +121,7 @@ export default function AdminOverview({ token, products }) {
 
   const loaded = result?.token === token && result.days === days && result.revision === revision;
   if (loaded && result.error?.code === '42501') return <p role="alert">Esta cuenta no tiene acceso a Lukaris Admin.</p>;
+  const summary = loaded && !result.error ? summarizeOverview(result.data, Object.keys(products), days) : null;
 
   return <section aria-labelledby="overview-title">
     <div className="admin-overview-header">
@@ -120,11 +130,16 @@ export default function AdminOverview({ token, products }) {
       <label>Periodo <select value={days} onChange={event => setDays(Number(event.target.value))}>
         {[7, 30, 90].map(value => <option key={value} value={value}>Últimos {value} días</option>)}
       </select></label>
-      <button type="button" className="admin-secondary" onClick={() => setRevision(value => value + 1)}>Actualizar</button>
+      <button type="button" className="admin-secondary" disabled={!loaded} onClick={() => setRevision(value => value + 1)}>{loaded ? 'Actualizar' : 'Actualizando…'}</button>
       </div>
     </div>
-    {!loaded ? <p role="status">Cargando estadísticas…</p> :
-      result.error ? <p role="alert">No se pudieron cargar las estadísticas.</p> :
-      <OverviewData data={result.data} products={products} />}
+    {!loaded ? <div className="admin-card admin-loading" role="status">Cargando estadísticas…</div> :
+      !summary ? <div className="admin-card admin-feedback" role="alert">
+        <strong>No se pudieron cargar estadísticas válidas.</strong>
+        <p>Intenta actualizar de nuevo. No se mostrarán cifras estimadas ni incompletas.</p>
+      </div> : <>
+        <p className="admin-muted admin-updated" role="status">Actualizado a las {new Intl.DateTimeFormat('es', {hour:'2-digit',minute:'2-digit'}).format(result.receivedAt)} (hora local) · Altas y solicitudes en UTC</p>
+        <OverviewData data={result.data} products={products} summary={summary} days={days} />
+      </>}
   </section>;
 }
