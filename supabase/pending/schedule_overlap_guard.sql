@@ -1,0 +1,1 @@
+alter table public.employee_schedules add constraint lk_no_schedule_overlap exclude using gist (employee_id with =, weekday with =, int8range((extract(epoch from starts_at)*1000000)::bigint,(extract(epoch from ends_at)*1000000)::bigint,'[)') with &&);

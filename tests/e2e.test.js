@@ -133,7 +133,7 @@ test('servidor: dos pestañas, la segunda detecta el conflicto y recarga lo últ
 });
 
 test('sin servidor (file://): guarda en el navegador y los adjuntos persisten', { skip, timeout: 60000 }, async () => {
-  const browser = await launch(), files = tmp(), url = 'file://' + path.join(__dirname, '..', 'index.html');
+  const browser = await launch(), files = tmp(), url = 'file://' + path.join(__dirname, '..', 'legacy-index.html');
   const ctx = await browser.newContext({ acceptDownloads: true }), pg = await ctx.newPage(), errors = []; pg.on('pageerror', e => errors.push(e.message));
   try {
     await pg.goto(url); await pg.waitForSelector('#app .stats'); assert.match(await pg.locator('#savestate').textContent(), /navegador/);

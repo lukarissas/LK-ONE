@@ -1,0 +1,23 @@
+body[data-lk-appearance] .lk-sidebar { background: var(--side-bg); }
+body[data-lk-appearance] .logo-mark { background: var(--brand); }
+body[data-lk-appearance="light"] {
+  --bg: #f4f6f8;
+  --ink: #17212b;
+  --muted: #526073;
+  --line: #d7dce3;
+  --card: #fff;
+  --surface: #f4f6f8;
+}
+body[data-lk-appearance="light"] :is(.main, .top, .card, .loginbox, .pos-workspace, .metric-card, .welcome-strip) {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+body[data-lk-appearance="light"] .lk-shell :is(input, select, textarea) {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+body[data-lk-appearance="light"] .btn { background: var(--surface); color: var(--ink); border-color: var(--line); }
+body[data-lk-appearance="light"] .btn.primary { background: var(--brand); color: #fff; }
+body[data-lk-appearance="light"] .lk-sidebar .nav button[aria-current="page"] { color: var(--ink); }

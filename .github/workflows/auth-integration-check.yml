@@ -1,0 +1,29 @@
+name: Auth integration checks
+on:
+  push:
+    branches: ['develop/supabase-1.17']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install
+        run: npm ci
+      - name: Dependency security audit
+        run: npm audit --audit-level=low
+      - name: Tests (legacy + staging)
+        run: npm test
+      - name: Build (synthetic public key; never deploy this CI artifact)
+        env:
+          VITE_SUPABASE_URL: https://svyszbhdrvtgwvljmyhk.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_CI_TEST_ONLY_NOT_A_REAL_KEY
+        run: npm run build -- --base=./
+      - name: Check actual staging output files
+        # appointments.html belongs to the preserved legacy/react-spa demo and is not in Vite's staging inputs yet.
+        run: test -f dist/auth-preview.html && test -f dist/index.html
