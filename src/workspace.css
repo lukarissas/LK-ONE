@@ -508,3 +508,44 @@ body[data-lk-appearance] .lk-shell .lk-premium-dashboard .lk-primary-metric { bo
 @media(max-width:760px) {
   .lk-workspace .lk-premium-dashboard .dashboard-grid .metric-card:last-child { grid-column:1/-1; }
 }
+
+/* Lukaris visual system: practical, solid operational surfaces and restrained glass. */
+.lk-workspace, .lk-premium-login, .lk-app-portal { --lk-panel-radius:14px; --lk-panel-space:clamp(14px,2vw,22px); }
+.lk-workspace .lk-sidebar { border-inline-end:1px solid var(--line); box-shadow:none; }
+.lk-workspace .lk-workspace-brand { padding-block:5px 14px; border-bottom:1px solid var(--line); }
+.lk-workspace .lk-sidebar .nav { gap:5px; }
+.lk-workspace .lk-sidebar .nav button { border-radius:9px; min-height:42px; font-weight:550; }
+.lk-workspace .lk-sidebar .nav button[aria-current="page"] { font-weight:700; }
+.lk-workspace .top { border-bottom:1px solid var(--line); box-shadow:none; }
+.lk-workspace .content { padding:clamp(14px,2.7vw,34px); }
+.lk-workspace :is(.lk-module,.lk-dash-panel,.metric-card,.lk-panel), .lk-app-portal .lk-product-item {
+  border-radius:var(--lk-panel-radius,14px); box-shadow:none;
+}
+.lk-workspace :is(.lk-dash-panel,.lk-module) { padding:var(--lk-panel-space); }
+.lk-workspace .lk-premium-dashboard .dashboard-grid { gap:12px; }
+.lk-workspace .lk-premium-dashboard .metric-card { min-height:112px; padding:16px; border-width:1px; }
+.lk-workspace .lk-premium-dashboard .lk-primary-metric { border-width:1px; border-inline-start:3px solid var(--brand); }
+.lk-workspace .lk-dash-panels { gap:14px; }
+.lk-workspace .lk-dashboard-heading h2 { font-weight:700; letter-spacing:-.035em; }
+.lk-workspace :is(.lk-dash-panel h3,.lk-module h3) { letter-spacing:-.015em; }
+.lk-workspace .lk-profile-body { border-radius:12px; box-shadow:0 8px 28px #0003; }
+@supports (backdrop-filter:blur(10px)) {
+  .lk-workspace .lk-profile-body, .lk-cart-bar {
+    background:color-mix(in srgb,var(--card) 90%,transparent); backdrop-filter:blur(10px) saturate(108%);
+  }
+}
+.lk-premium-login .lk-login { border-radius:18px; box-shadow:0 8px 28px #0002; }
+.lk-premium-login .lk-login-art { background:var(--lk-page); }
+.lk-premium-login .lk-login-form-area { background:var(--lk-page); }
+.lk-premium-login .lk-login-copy { color:var(--lk-text); }
+.lk-menu-hero { background:var(--card); border-radius:14px; }
+@media(max-width:760px) {
+  .lk-workspace .lk-workspace-brand { padding-block:0; border:0; }
+  .lk-workspace .lk-sidebar { border-inline-end:0; }
+  .lk-workspace .content { padding:16px 12px 28px; }
+  .lk-workspace .lk-premium-dashboard .metric-card { min-height:102px; padding:12px; }
+  .lk-workspace .lk-premium-dashboard .lk-primary-metric { padding:16px; }
+  .lk-workspace :is(.lk-dash-panel,.lk-module) { padding:14px; }
+  .lk-workspace .lk-sidebar .nav.is-open { background:var(--card); }
+}
+@media(forced-colors:active) { .lk-workspace .lk-profile-body,.lk-cart-bar {backdrop-filter:none;} }
