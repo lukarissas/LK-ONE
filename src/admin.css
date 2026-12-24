@@ -141,3 +141,39 @@ body { margin: 0; background: var(--admin-bg); color: var(--admin-text); font: 1
   .admin-overview-header select { width: 100%; max-width: 100%; }
 }
 .admin-metrics dd small { font-weight: 400; margin-top: .3rem; }
+
+/* Lukaris visual system — neutral solid panels, restrained steel blue. */
+:root[data-lk-theme="light"] {
+  --admin-bg:#f5f5f2; --admin-panel:#fff; --admin-text:#17222f; --admin-muted:#536272; --admin-line:#cdd5da;
+  --admin-action:#28527b; --admin-action-text:#fff;
+}
+:root[data-lk-theme="dark"] {
+  --admin-bg:#10141a; --admin-panel:#181e27; --admin-text:#f3f5f8; --admin-muted:#acb7c5; --admin-line:#333e4c;
+  --admin-action:#a7c5e6; --admin-action-text:#101c2c;
+}
+:root[data-lk-theme] body { background:var(--admin-bg); color:var(--admin-text); }
+.admin { max-width:76rem; }
+.admin-header { padding:0 0 18px; border-bottom:1px solid var(--admin-line); margin-bottom:clamp(1rem,3vw,2rem); }
+.admin-header h1 { letter-spacing:-.04em; font-weight:700; font-size:clamp(1.65rem,4vw,2.35rem); }
+.admin-header > img { border-radius:12px; }
+.admin-card { border-radius:14px; padding:clamp(16px,2.35vw,25px); box-shadow:none; }
+.admin-login { margin:clamp(20px,5vw,60px) auto; width:min(100%,29rem); max-width:none; }
+.admin-login h2 { font-size:1.55rem; letter-spacing:-.035em; }
+.admin button,.admin input,.admin-actions select,.admin-install summary { border-radius:9px; min-height:44px; }
+.admin-overview-header { margin-block:8px 16px; }
+.admin-overview-header h2 { font-size:clamp(1.6rem,3vw,2rem); letter-spacing:-.035em; }
+.admin-metrics { gap:12px; }
+.admin-metrics > div { min-height:122px; border-radius:12px; }
+.admin-metrics > div:first-child { border-inline-start:3px solid var(--admin-action); }
+.admin-metrics dt { font-weight:600; }
+.admin-metrics dd { font-size:clamp(1.55rem,3vw,2.15rem); letter-spacing:-.04em; }
+.admin-metrics dd small { font-weight:400; letter-spacing:0; }
+.admin-results { gap:14px; }
+.admin-product { border-radius:10px; background:var(--admin-bg); }
+.admin-pie { border:0; }
+.admin-install .admin-card { background:var(--admin-panel); box-shadow:0 10px 25px #0003; }
+@supports (backdrop-filter:blur(10px)) {
+  .admin-install .admin-card { background:color-mix(in srgb,var(--admin-panel) 93%,transparent); backdrop-filter:blur(10px) saturate(108%); }
+}
+@media(max-width:34rem) { .admin-metrics > div { min-height:106px; padding:13px; } .admin-actions { gap:.45rem; } .admin-header { padding-bottom:12px; } }
+@media(forced-colors:active) { .admin-install .admin-card {backdrop-filter:none;} }
