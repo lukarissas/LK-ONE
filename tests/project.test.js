@@ -39,13 +39,15 @@ test('1.13.6: Dashboard configurable y widgets de actividad siguen presentes', (
 
 test('index de staging carga React y no usa recursos ni manejadores externos', () => {
   const html = read('index.html'), source = read('src/auth-preview.jsx');
+  const client = read('src/staging-client.js');
   assert.match(html, /src\/auth-preview\.jsx/);
   assert.match(html, /id="root"/);
   assert.doesNotMatch(html, /(src|href)="https?:/);
   assert.doesNotMatch(html, /\son[a-z]+=/i);
-  assert.match(source, /import\.meta\.env\.VITE_SUPABASE_URL/);
-  assert.match(source, /import\.meta\.env\.VITE_SUPABASE_PUBLISHABLE_KEY/);
-  assert.doesNotMatch(source, /uedkvnmxkmyoarknrvxf/, 'no fallback al proyecto reservado para producción');
+  assert.match(client, /import\.meta\.env\.VITE_SUPABASE_URL/);
+  assert.match(client, /import\.meta\.env\.VITE_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(source, /from '\.\/staging-client'/);
+  assert.doesNotMatch(client, /uedkvnmxkmyoarknrvxf/, 'no fallback al proyecto reservado para producción');
 });
 
 test('el archivo de ejemplo solo identifica Supabase staging, sin credenciales', () => {

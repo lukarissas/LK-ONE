@@ -1,3 +1,5 @@
 /order/ /index.html 200
 /commerce/ /index.html 200
 /pos/ /index.html 200
+/admin.html /admin/ 301
+/admin /admin/ 301
